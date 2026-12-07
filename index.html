@@ -1,0 +1,3204 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bàn lọc trước khi gửi ra ngoài</title>
+    <meta
+      name="description"
+      content="Công cụ ngoại tuyến giúp trợ lý cửa hàng gia đình kiểm tra, phát hiện và lược bỏ thông tin nội bộ trước khi gửi văn bản ra ngoài."
+    />
+    <meta property="og:title" content="Bàn lọc trước khi gửi ra ngoài" />
+    <meta
+      property="og:description"
+      content="Kiểm tra rò rỉ khoá API, mật khẩu, link nội bộ, số điện thoại, địa chỉ, số tiền, biển số xe, CCCD và từ bí mật hoàn toàn trên máy."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <style>
+      :root {
+        --bg-canvas: #f5f5f2;
+        --bg-surface: #ffffff;
+        --bg-subtle: #fafaf8;
+        --bg-hover: #f0f1ed;
+        --border-hairline: #dfe2dc;
+        --border-strong: #c5cac0;
+
+        --ink-primary: #171a18;
+        --ink-secondary: #4c544f;
+        --ink-muted: #6c746f;
+
+        --accent-ink: #171a18;
+        --accent-ink-hover: #2d3330;
+
+        --safe-bg: #edf8f1;
+        --safe-border: #9bd6b0;
+        --safe-text: #116434;
+
+        --danger-bg: #fdf0f0;
+        --danger-border: #efb2b2;
+        --danger-text: #b41d1d;
+        --danger-mark-bg: #ffdada;
+        --danger-mark-ring: #dc2626;
+
+        --warn-bg: #fef9eb;
+        --warn-border: #ebd089;
+        --warn-text: #8a5600;
+
+        --radius-sm: 6px;
+        --radius-md: 10px;
+        --radius-lg: 12px;
+
+        --font-sans: "SF Pro Display", "Segoe UI", "Helvetica Neue", system-ui, -apple-system, Arial, sans-serif;
+        --font-mono: "SF Mono", "Cascadia Mono", "Consolas", "Liberation Mono", ui-monospace, monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg-canvas);
+        color: var(--ink-primary);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+      }
+
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible,
+      a:focus-visible {
+        outline: 2px solid var(--ink-primary);
+        outline-offset: 2px;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      /* Top Bar — Strict 3-zone single-row contract */
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        background: var(--bg-surface);
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .topbar-inner {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 12px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        color: var(--ink-primary);
+        white-space: nowrap;
+        flex-shrink: 0;
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+      }
+
+      .topnav {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        background: var(--bg-canvas);
+        padding: 3px;
+        border-radius: 8px;
+        border: 1px solid var(--border-hairline);
+      }
+
+      .nav-tab {
+        border: 0;
+        background: transparent;
+        color: var(--ink-secondary);
+        font-size: 13.5px;
+        font-weight: 600;
+        padding: 7px 14px;
+        border-radius: 6px;
+        white-space: nowrap;
+        flex-shrink: 0;
+        min-height: 36px;
+        transition: background-color 150ms ease, color 150ms ease;
+      }
+
+      .nav-tab:hover {
+        color: var(--ink-primary);
+      }
+
+      .nav-tab[aria-selected="true"] {
+        background: var(--bg-surface);
+        color: var(--ink-primary);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      }
+
+      .topbar-action {
+        flex-shrink: 0;
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 8px 16px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-strong);
+        background: var(--bg-surface);
+        color: var(--ink-primary);
+        font-size: 13.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+      }
+
+      .btn:hover:not(:disabled) {
+        background: var(--bg-hover);
+      }
+
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        background: var(--accent-ink);
+        border-color: var(--accent-ink);
+        color: #ffffff;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: var(--accent-ink-hover);
+        border-color: var(--accent-ink-hover);
+      }
+
+      .btn-danger-outline {
+        border-color: var(--danger-border);
+        color: var(--danger-text);
+        background: var(--bg-surface);
+      }
+
+      .btn-danger-outline:hover:not(:disabled) {
+        background: var(--danger-bg);
+      }
+
+      .btn-ghost {
+        border-color: transparent;
+        background: transparent;
+        color: var(--ink-secondary);
+        padding: 8px 12px;
+      }
+
+      .btn-ghost:hover:not(:disabled) {
+        background: var(--bg-hover);
+        color: var(--ink-primary);
+      }
+
+      .btn-sm {
+        min-height: 36px;
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+
+      .icon {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+      }
+
+      /* Main container */
+      .page {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 24px 24px 48px;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* Verdict Banner — Dominant Focal Anchor */
+      .verdict-panel {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        margin-bottom: 20px;
+        overflow: hidden;
+      }
+
+      .verdict-panel[data-status="safe"] {
+        background: var(--safe-bg);
+        border-color: var(--safe-border);
+      }
+
+      .verdict-panel[data-status="blocked"] {
+        background: var(--danger-bg);
+        border-color: var(--danger-border);
+      }
+
+      .verdict-main {
+        padding: 20px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+
+      .verdict-left {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        min-width: 0;
+      }
+
+      .verdict-icon {
+        width: 32px;
+        height: 32px;
+        flex-shrink: 0;
+        margin-top: 2px;
+        color: var(--ink-secondary);
+      }
+
+      .verdict-panel[data-status="safe"] .verdict-icon {
+        color: var(--safe-text);
+      }
+
+      .verdict-panel[data-status="blocked"] .verdict-icon {
+        color: var(--danger-text);
+      }
+
+      .verdict-title {
+        margin: 0;
+        font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+        color: var(--ink-primary);
+      }
+
+      .verdict-panel[data-status="safe"] .verdict-title {
+        color: var(--safe-text);
+      }
+
+      .verdict-panel[data-status="blocked"] .verdict-title {
+        color: var(--danger-text);
+      }
+
+      .verdict-sub {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--ink-secondary);
+      }
+
+      .verdict-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      /* One-line log strip inside verdict panel */
+      .log-strip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 24px;
+        border-top: 1px solid var(--border-hairline);
+        background: rgba(255, 255, 255, 0.72);
+        flex-wrap: wrap;
+      }
+
+      .verdict-panel[data-status="safe"] .log-strip {
+        border-top-color: rgba(17, 100, 52, 0.16);
+      }
+
+      .verdict-panel[data-status="blocked"] .log-strip {
+        border-top-color: rgba(180, 29, 29, 0.16);
+      }
+
+      .log-line-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .log-label {
+        font-size: 12.5px;
+        color: var(--ink-muted);
+        white-space: nowrap;
+      }
+
+      .log-code {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-primary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .feedback-inline {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--safe-text);
+        white-space: nowrap;
+      }
+
+      /* Workspace 2-Column Grid */
+      .workspace-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+        gap: 20px;
+        align-items: start;
+      }
+
+      .panel {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+      }
+
+      .panel-header {
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border-hairline);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .panel-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--ink-primary);
+      }
+
+      .panel-meta {
+        font-size: 12.5px;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .panel-body {
+        padding: 18px 20px;
+      }
+
+      .panel-section-divider {
+        border-top: 1px solid var(--border-hairline);
+        padding: 18px 20px;
+      }
+
+      /* Textarea Input */
+      .input-area {
+        width: 100%;
+        min-height: 220px;
+        resize: vertical;
+        padding: 14px 16px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--bg-subtle);
+        font-family: var(--font-mono);
+        font-size: 13.5px;
+        line-height: 1.65;
+        color: var(--ink-primary);
+        transition: border-color 140ms ease, background-color 140ms ease;
+      }
+
+      .input-area:focus {
+        background: var(--bg-surface);
+        border-color: var(--ink-primary);
+      }
+
+      .input-toolbar {
+        margin-top: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .toolbar-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      /* 10 Built-in Test Samples */
+      .samples-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+
+      .samples-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink-primary);
+      }
+
+      .samples-note {
+        font-size: 12.5px;
+        color: var(--ink-muted);
+      }
+
+      .samples-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .sample-btn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 40px;
+        padding: 8px 12px;
+        text-align: left;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-sm);
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--ink-primary);
+        transition: background-color 140ms ease, border-color 140ms ease;
+      }
+
+      .sample-btn:hover {
+        background: var(--bg-hover);
+        border-color: var(--border-strong);
+      }
+
+      .sample-btn[aria-pressed="true"] {
+        background: var(--ink-primary);
+        border-color: var(--ink-primary);
+        color: #ffffff;
+      }
+
+      .sample-num {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-muted);
+        flex-shrink: 0;
+      }
+
+      .sample-btn[aria-pressed="true"] .sample-num {
+        color: #cbd5cf;
+      }
+
+      .sample-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      /* Highlighted Text Preview */
+      .preview-box {
+        min-height: 150px;
+        max-height: 320px;
+        overflow-y: auto;
+        padding: 14px 16px;
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+        background: var(--bg-subtle);
+        font-family: var(--font-mono);
+        font-size: 13.5px;
+        line-height: 1.75;
+        white-space: pre-wrap;
+        word-break: break-word;
+        color: var(--ink-primary);
+      }
+
+      .preview-empty {
+        color: var(--ink-muted);
+        font-family: var(--font-sans);
+        font-size: 14px;
+      }
+
+      mark.hit-mark {
+        background: var(--danger-mark-bg);
+        color: var(--danger-text);
+        border-bottom: 2px solid var(--danger-mark-ring);
+        border-radius: 3px;
+        padding: 1px 3px;
+        font-weight: 600;
+        cursor: pointer;
+        scroll-margin-top: 80px;
+        transition: background-color 120ms ease;
+      }
+
+      mark.hit-mark:hover,
+      mark.hit-mark.is-active {
+        background: #ffb8b8;
+        outline: 2px solid var(--danger-mark-ring);
+        outline-offset: 1px;
+      }
+
+      .hit-index-sup {
+        font-size: 10.5px;
+        font-weight: 700;
+        margin-left: 2px;
+        vertical-align: super;
+        color: var(--danger-text);
+      }
+
+      .allowed-note {
+        margin-top: 10px;
+        font-size: 12.5px;
+        color: var(--safe-text);
+      }
+
+      /* Hit List Table */
+      .hits-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .hit-row {
+        display: grid;
+        grid-template-columns: 32px minmax(0, 1fr) auto;
+        gap: 12px;
+        align-items: start;
+        padding: 11px 0;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .hit-row.is-active {
+        background: var(--danger-bg);
+        margin: 0 -20px;
+        padding: 11px 20px;
+      }
+
+      .hit-row-btn {
+        background: transparent;
+        border: 0;
+        padding: 0;
+        text-align: left;
+        width: 100%;
+        display: contents;
+      }
+
+      .hit-num {
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--danger-text);
+        padding-top: 2px;
+      }
+
+      .hit-detail {
+        min-width: 0;
+      }
+
+      .hit-snippet {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--danger-text);
+        word-break: break-all;
+      }
+
+      .hit-reason {
+        margin-top: 2px;
+        font-size: 13px;
+        color: var(--ink-secondary);
+      }
+
+      .hit-placeholder {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ink-primary);
+        white-space: nowrap;
+        padding-top: 2px;
+      }
+
+      .empty-hits-msg {
+        margin: 0;
+        font-size: 13.5px;
+        color: var(--ink-muted);
+      }
+
+      /* Redacted Output Section */
+      .redacted-box {
+        width: 100%;
+        min-height: 150px;
+        resize: vertical;
+        padding: 14px 16px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--bg-surface);
+        font-family: var(--font-mono);
+        font-size: 13.5px;
+        line-height: 1.65;
+        color: var(--ink-primary);
+      }
+
+      .redacted-stale {
+        margin: 0 0 10px;
+        padding: 8px 12px;
+        border-radius: var(--radius-sm);
+        background: var(--warn-bg);
+        border: 1px solid var(--warn-border);
+        color: var(--warn-text);
+        font-size: 13px;
+      }
+
+      /* Settings View */
+      .settings-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        align-items: start;
+      }
+
+      .settings-full {
+        grid-column: 1 / -1;
+      }
+
+      .field-hint {
+        margin: 0 0 12px;
+        font-size: 13px;
+        color: var(--ink-secondary);
+      }
+
+      .add-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .text-input {
+        flex: 1;
+        min-width: 0;
+        min-height: 40px;
+        padding: 8px 12px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        background: var(--bg-surface);
+        font-size: 13.5px;
+        color: var(--ink-primary);
+      }
+
+      .rule-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border-top: 1px solid var(--border-hairline);
+        max-height: 260px;
+        overflow-y: auto;
+      }
+
+      .rule-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 9px 0;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .rule-value {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--ink-primary);
+        word-break: break-all;
+      }
+
+      .toggle-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 18px;
+      }
+
+      .checkbox-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 6px 0;
+        font-size: 13.5px;
+        cursor: pointer;
+      }
+
+      .checkbox-row input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        margin-top: 2px;
+        accent-color: var(--ink-primary);
+        flex-shrink: 0;
+      }
+
+      .checkbox-desc {
+        display: block;
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
+
+      .json-area {
+        width: 100%;
+        min-height: 140px;
+        padding: 12px 14px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        background: var(--bg-subtle);
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+        line-height: 1.5;
+        resize: vertical;
+      }
+
+      .status-banner {
+        margin-top: 12px;
+        padding: 10px 14px;
+        border-radius: var(--radius-sm);
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .status-banner.ok {
+        background: var(--safe-bg);
+        border: 1px solid var(--safe-border);
+        color: var(--safe-text);
+      }
+
+      .status-banner.err {
+        background: var(--danger-bg);
+        border: 1px solid var(--danger-border);
+        color: var(--danger-text);
+      }
+
+      /* Footer */
+      .footer {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 16px 24px 32px;
+        border-top: 1px solid var(--border-hairline);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-size: 12.5px;
+        color: var(--ink-muted);
+      }
+
+      /* Responsive */
+      @media (max-width: 960px) {
+        .workspace-grid,
+        .settings-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 680px) {
+        .topbar-inner {
+          padding: 10px 12px;
+          gap: 8px;
+        }
+
+        .brand {
+          font-size: 14px;
+          gap: 6px;
+        }
+
+        .brand-mark {
+          width: 18px;
+          height: 18px;
+        }
+
+        .brand-text-short {
+          display: inline;
+        }
+
+        .brand-text-full {
+          display: none;
+        }
+
+        .topbar-action {
+          display: none;
+        }
+
+        .topnav {
+          gap: 2px;
+          padding: 2px;
+        }
+
+        .nav-tab {
+          padding: 7px 10px;
+          font-size: 12.5px;
+          min-height: 36px;
+        }
+
+        .page {
+          padding: 14px 14px 36px;
+        }
+
+        .verdict-main {
+          padding: 16px;
+        }
+
+        .log-strip {
+          padding: 10px 16px;
+          flex-direction: column;
+          align-items: stretch;
+          gap: 8px;
+        }
+
+        .log-line-wrap {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 2px;
+        }
+
+        .log-code {
+          white-space: normal;
+          word-break: break-word;
+        }
+
+        .log-strip .toolbar-group {
+          justify-content: space-between;
+        }
+
+        .log-strip .btn {
+          width: 100%;
+        }
+
+        .panel-header,
+        .panel-body,
+        .panel-section-divider {
+          padding: 14px 16px;
+        }
+
+        .hit-row.is-active {
+          margin: 0 -16px;
+          padding: 11px 16px;
+        }
+
+        .samples-grid,
+        .toggle-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .btn,
+        .sample-btn,
+        .text-input {
+          min-height: 44px;
+        }
+
+        .verdict-actions {
+          width: 100%;
+        }
+
+        .verdict-actions .btn {
+          flex: 1;
+        }
+
+        .hit-row {
+          grid-template-columns: 28px minmax(0, 1fr);
+        }
+
+        .hit-placeholder {
+          grid-column: 2;
+        }
+
+        .footer {
+          padding: 14px 14px 28px;
+        }
+      }
+
+      @media (min-width: 681px) {
+        .brand-text-short {
+          display: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="#top" class="brand" id="brandLink">
+          <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l7 3v5c0 4.6-3 8.5-7 10-4-1.5-7-5.4-7-10V6l7-3z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+          <span class="brand-text-full">Bàn lọc trước khi gửi ra ngoài</span>
+          <span class="brand-text-short">Bàn lọc</span>
+        </a>
+
+        <nav class="topnav" role="tablist" aria-label="Chuyển khu vực làm việc">
+          <button
+            type="button"
+            role="tab"
+            id="tabScanner"
+            class="nav-tab"
+            aria-selected="true"
+            aria-controls="viewScanner"
+          >
+            Kiểm tra &amp; Lược
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tabSettings"
+            class="nav-tab"
+            aria-selected="false"
+            aria-controls="viewSettings"
+          >
+            Cài đặt &amp; JSON
+          </button>
+        </nav>
+
+        <div class="topbar-action">
+          <button type="button" class="btn btn-sm" id="btnTopClear">Xoá trắng</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="page">
+      <!-- VIEW 1: SCANNER & REDACTION DESK -->
+      <section id="viewScanner" role="tabpanel" aria-labelledby="tabScanner">
+        <!-- Dominant Verdict Panel -->
+        <section
+          class="verdict-panel"
+          id="verdictPanel"
+          data-status="empty"
+          aria-live="polite"
+        >
+          <div class="verdict-main">
+            <div class="verdict-left">
+              <svg id="verdictIcon" class="verdict-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v4" />
+                <path d="M12 16h.01" />
+              </svg>
+              <div>
+                <h1 class="verdict-title" id="verdictTitle">SẴN SÀNG QUÉT</h1>
+                <p class="verdict-sub" id="verdictSub">
+                  Dán nội dung sắp gửi cho ChatGPT, AI khác, khách hàng hoặc đăng công khai để kiểm tra rò rỉ tại chỗ.
+                </p>
+              </div>
+            </div>
+
+            <div class="verdict-actions">
+              <button type="button" class="btn btn-primary" id="btnCreateRedacted" disabled>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+                Tạo bản đã lược
+              </button>
+              <button type="button" class="btn" id="btnCopyRedactedTop" disabled>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                Chép bản đã lược
+              </button>
+            </div>
+          </div>
+
+          <div class="log-strip">
+            <div class="log-line-wrap">
+              <span class="log-label">Nhật ký 1 dòng:</span>
+              <code class="log-code" id="oneLineLog">LỌC · 0 mục bị chặn · CHƯA CÓ NỘI DUNG</code>
+            </div>
+            <div class="toolbar-group">
+              <span class="feedback-inline" id="copyFeedback" role="status" aria-live="polite"></span>
+              <button type="button" class="btn btn-sm" id="btnCopyLog" disabled>
+                Chép dòng nhật ký
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2-Column Workspace -->
+        <div class="workspace-grid">
+          <!-- Left Column: Input + 10 Built-in Test Samples -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Văn bản cần kiểm tra</h2>
+              <span class="panel-meta" id="inputStats">0 ký tự · 0 dòng</span>
+            </div>
+
+            <div class="panel-body">
+              <label for="sourceInput" class="sr-only">Dán văn bản cần kiểm tra trước khi gửi ra ngoài</label>
+              <textarea
+                id="sourceInput"
+                class="input-area"
+                placeholder="Dán đoạn tin nhắn, câu hỏi định gửi cho AI, báo giá hoặc bài đăng công khai vào đây..."
+                spellcheck="false"
+              ></textarea>
+
+              <div class="input-toolbar">
+                <div class="toolbar-group">
+                  <button type="button" class="btn btn-sm" id="btnSafeSample">
+                    Điền mẫu an toàn
+                  </button>
+                  <button type="button" class="btn btn-sm btn-ghost" id="btnClearInput">
+                    Xoá văn bản
+                  </button>
+                </div>
+                <span class="panel-meta" id="ruleSummaryMeta"></span>
+              </div>
+            </div>
+
+            <div class="panel-section-divider">
+              <div class="samples-header">
+                <h3 class="samples-title">10 mẫu kiểm thử tích hợp theo từng nhóm</h3>
+                <span class="samples-note">Bấm để nạp và kiểm chứng phát hiện</span>
+              </div>
+              <div class="samples-grid" id="samplesGrid" aria-label="10 mẫu kiểm thử tích hợp"></div>
+            </div>
+          </div>
+
+          <!-- Right Column: Red Highlights, Hit Reasons & Redacted Output -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Soi chi tiết &amp; Đánh dấu đỏ</h2>
+              <span class="panel-meta" id="hitCountMeta">0 mục bị chặn</span>
+            </div>
+
+            <div class="panel-body">
+              <div
+                id="highlightedPreview"
+                class="preview-box"
+                tabindex="0"
+                aria-label="Văn bản đã đánh dấu đỏ các mục nhạy cảm"
+              >
+                <span class="preview-empty">Các đoạn nghi rò rỉ sẽ được tô đỏ ngay tại đây kèm số thứ tự và lý do bên dưới.</span>
+              </div>
+              <div id="allowedUrlsNote" class="allowed-note hidden"></div>
+            </div>
+
+            <div class="panel-section-divider">
+              <div class="samples-header">
+                <h3 class="samples-title">Danh sách mục bị chặn &amp; lý do</h3>
+                <span class="samples-note" id="hitsHint">Bấm vào từng mục để định vị đoạn tô đỏ</span>
+              </div>
+              <p id="emptyHitsMsg" class="empty-hits-msg">Chưa phát hiện mục nào cần chặn.</p>
+              <ol id="hitsList" class="hits-list hidden"></ol>
+            </div>
+
+            <div class="panel-section-divider" id="redactedSection">
+              <div class="samples-header">
+                <h3 class="samples-title">Bản đã lược để gửi ra ngoài</h3>
+                <span class="samples-note" id="redactedMeta">Bấm "Tạo bản đã lược" để thay thế toàn bộ mục bị chặn</span>
+              </div>
+
+              <div id="redactedStaleNotice" class="redacted-stale hidden">
+                Văn bản gốc vừa thay đổi. Bấm "Tạo bản đã lược" để cập nhật lại bản sạch mới nhất.
+              </div>
+
+              <label for="redactedOutput" class="sr-only">Văn bản đã lược bỏ thông tin nội bộ</label>
+              <textarea
+                id="redactedOutput"
+                class="redacted-box"
+                readonly
+                placeholder="Bản đã thay thế bằng [KHOÁ], [LINK NỘI BỘ], [SỐ ĐIỆN THOẠI], [ĐỊA CHỈ], [SỐ TIỀN], [BIỂN SỐ]... sẽ hiện ở đây."
+              ></textarea>
+
+              <div class="input-toolbar">
+                <div class="toolbar-group">
+                  <button type="button" class="btn btn-primary btn-sm" id="btnCopyRedacted" disabled>
+                    Chép bản đã lược
+                  </button>
+                  <button type="button" class="btn btn-sm" id="btnRescanRedacted" disabled>
+                    Đưa bản đã lược vào quét lại
+                  </button>
+                </div>
+                <span class="feedback-inline" id="redactedFeedback" role="status" aria-live="polite"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: SETTINGS & JSON BACKUP -->
+      <section id="viewSettings" class="hidden" role="tabpanel" aria-labelledby="tabSettings">
+        <div class="settings-grid">
+          <!-- Internal Forbidden Domains -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Tên miền &amp; đường dẫn nội bộ (luôn cấm)</h2>
+              <span class="panel-meta" id="internalCountMeta">0 quy tắc</span>
+            </div>
+            <div class="panel-body">
+              <p class="field-hint">
+                Luôn bị chặn và thay bằng <code>[LINK NỘI BỘ]</code>. Hỗ trợ ký tự đại diện <code>*.workers.dev</code> hoặc đường dẫn kho riêng <code>github.com/ten-kho/*</code>.
+              </p>
+              <form class="add-row" id="formAddInternal">
+                <label for="inputInternalDomain" class="sr-only">Thêm tên miền hoặc đường dẫn nội bộ bị cấm</label>
+                <input
+                  type="text"
+                  id="inputInternalDomain"
+                  class="text-input"
+                  placeholder="Ví dụ: *.workers.dev hoặc github.com/tiem-nha/*"
+                />
+                <button type="submit" class="btn btn-primary btn-sm">Thêm</button>
+              </form>
+              <ul class="rule-list" id="listInternalDomains"></ul>
+            </div>
+          </div>
+
+          <!-- Public Allow-listed Domains -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Tên miền công khai được phép</h2>
+              <span class="panel-meta" id="allowedCountMeta">0 quy tắc</span>
+            </div>
+            <div class="panel-body">
+              <p class="field-hint">
+                Website công khai của cửa hàng hoặc trang công cộng được phép gửi ra ngoài (ví dụ <code>tiemnhaminh.vn</code>). Quy tắc nội bộ luôn được ưu tiên chặn trước.
+              </p>
+              <form class="add-row" id="formAddAllowed">
+                <label for="inputAllowedDomain" class="sr-only">Thêm tên miền công khai được phép</label>
+                <input
+                  type="text"
+                  id="inputAllowedDomain"
+                  class="text-input"
+                  placeholder="Ví dụ: tiemnhaminh.vn hoặc *.tiemnhaminh.vn"
+                />
+                <button type="submit" class="btn btn-primary btn-sm">Thêm</button>
+              </form>
+              <ul class="rule-list" id="listAllowedDomains"></ul>
+            </div>
+          </div>
+
+          <!-- Custom Secret Words -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Từ bí mật nội bộ</h2>
+              <span class="panel-meta" id="secretWordsCountMeta">0 từ/cụm từ</span>
+            </div>
+            <div class="panel-body">
+              <p class="field-hint">
+                Tên khách quen, tên dự án nội bộ, kho hàng, nhà cung cấp hoặc mã bí mật riêng của cửa hàng. Thay bằng <code>[TỪ BÍ MẬT]</code>.
+              </p>
+              <form class="add-row" id="formAddSecretWord">
+                <label for="inputSecretWord" class="sr-only">Thêm từ hoặc cụm từ bí mật nội bộ</label>
+                <input
+                  type="text"
+                  id="inputSecretWord"
+                  class="text-input"
+                  placeholder="Ví dụ: Cô Lan chợ Hôm, Kho Hậu Cần B2"
+                />
+                <button type="submit" class="btn btn-primary btn-sm">Thêm</button>
+              </form>
+              <label class="checkbox-row" style="margin-bottom: 10px;">
+                <input type="checkbox" id="optSecretAccentInsensitive" />
+                <span>
+                  Khớp không phân biệt chữ hoa/thường và dấu tiếng Việt
+                  <span class="checkbox-desc">Ví dụ "Co Lan cho Hom" vẫn khớp với "Cô Lan chợ Hôm".</span>
+                </span>
+              </label>
+              <ul class="rule-list" id="listSecretWords"></ul>
+            </div>
+          </div>
+
+          <!-- Category Toggles -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Nhóm quy tắc quét đang bật</h2>
+              <span class="panel-meta">Lưu tự động trên máy</span>
+            </div>
+            <div class="panel-body">
+              <p class="field-hint">
+                Mọi nhóm đều bật mặc định để hạn chế rò rỉ tối đa. Chỉ tắt khi bạn hiểu rõ rủi ro.
+              </p>
+              <div class="toggle-grid" id="categoryToggles"></div>
+            </div>
+          </div>
+
+          <!-- JSON Export / Import & Reset -->
+          <div class="panel settings-full">
+            <div class="panel-header">
+              <h2 class="panel-title">Sao lưu &amp; Nhập cài đặt (JSON ngoại tuyến)</h2>
+              <span class="panel-meta">Lưu trong localStorage · Không truyền ra mạng</span>
+            </div>
+            <div class="panel-body">
+              <p class="field-hint">
+                Xuất tệp JSON để sao lưu hoặc chia sẻ chung bộ quy tắc giữa điện thoại và máy tính của cửa hàng.
+              </p>
+
+              <div class="toolbar-group" style="margin-bottom: 14px;">
+                <button type="button" class="btn btn-primary btn-sm" id="btnExportJsonFile">
+                  Xuất tệp JSON
+                </button>
+                <button type="button" class="btn btn-sm" id="btnCopyJson">
+                  Chép JSON
+                </button>
+                <label class="btn btn-sm" for="fileImportJson">
+                  Chọn tệp JSON để nhập
+                  <input type="file" id="fileImportJson" accept=".json,application/json" class="sr-only" />
+                </label>
+                <button type="button" class="btn btn-sm btn-danger-outline" id="btnResetDefaults">
+                  Khôi phục mặc định
+                </button>
+                <button type="button" class="btn btn-sm btn-danger-outline hidden" id="btnConfirmReset">
+                  Xác nhận khôi phục
+                </button>
+                <button type="button" class="btn btn-sm btn-ghost hidden" id="btnCancelReset">
+                  Huỷ
+                </button>
+              </div>
+
+              <label for="jsonImportArea" class="sr-only">Dán nội dung JSON cài đặt để nhập</label>
+              <textarea
+                id="jsonImportArea"
+                class="json-area"
+                placeholder='Hoặc dán nội dung JSON cài đặt vào đây rồi bấm "Áp dụng JSON dán vào"...'
+                spellcheck="false"
+              ></textarea>
+
+              <div class="input-toolbar">
+                <div class="toolbar-group">
+                  <button type="button" class="btn btn-sm" id="btnApplyJsonText">
+                    Áp dụng JSON dán vào
+                  </button>
+                  <button type="button" class="btn btn-sm btn-ghost" id="btnLoadCurrentJson">
+                    Hiện JSON hiện tại
+                  </button>
+                </div>
+              </div>
+
+              <div id="settingsFeedback" class="status-banner hidden" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Bàn lọc trước khi gửi ra ngoài · Chạy 100% cục bộ trong trình duyệt, không gọi AI, không kết nối mạng.</span>
+      <span>Cài đặt lưu cục bộ trong localStorage của thiết bị này.</span>
+    </footer>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var STORAGE_KEY = "ban_loc_truoc_khi_gui_v1";
+
+        var DEFAULT_SETTINGS = {
+          version: 1,
+          internalDomains: [
+            "*.workers.dev",
+            "github.com/tiem-nha-minh/*",
+            "neon.tech",
+            "*.neon.tech",
+            "*.supabase.co",
+            "localhost"
+          ],
+          allowedDomains: [
+            "tiemnhaminh.vn",
+            "*.tiemnhaminh.vn"
+          ],
+          secretWords: [
+            "Cô Lan chợ Hôm",
+            "Kho Hậu Cần B2",
+            "Dự án Sổ Đỏ 2026",
+            "Anh Tuấn sỉ Q1"
+          ],
+          secretAccentInsensitive: true,
+          blockUnknownUrls: true,
+          enabledCategories: {
+            apiKey: true,
+            password: true,
+            url: true,
+            phone: true,
+            email: true,
+            address: true,
+            money: true,
+            licensePlate: true,
+            idNumber: true,
+            secretWord: true
+          }
+        };
+
+        var CATEGORY_META = {
+          apiKey: { label: "Khoá API / Token / Chuỗi dài", placeholder: "[KHOÁ]" },
+          password: { label: "Mật khẩu / Khoá gần từ gợi ý", placeholder: "[MẬT KHẨU]" },
+          internalUrl: { label: "Đường dẫn nội bộ bị cấm", placeholder: "[LINK NỘI BỘ]" },
+          externalUrl: { label: "Đường dẫn chưa cấp phép", placeholder: "[LINK]" },
+          phone: { label: "Số điện thoại Việt Nam", placeholder: "[SỐ ĐIỆN THOẠI]" },
+          email: { label: "Địa chỉ email", placeholder: "[EMAIL]" },
+          address: { label: "Địa chỉ nhà / đường", placeholder: "[ĐỊA CHỈ]" },
+          money: { label: "Số tiền / Giá nội bộ", placeholder: "[SỐ TIỀN]" },
+          licensePlate: { label: "Biển số xe", placeholder: "[BIỂN SỐ]" },
+          idNumber: { label: "CCCD / CMND / MST", placeholder: "[CCCD/CMND]" },
+          secretWord: { label: "Từ bí mật nội bộ", placeholder: "[TỪ BÍ MẬT]" }
+        };
+
+        var CATEGORY_TOGGLE_DEFS = [
+          { key: "apiKey", label: "Khoá API, token & chuỗi dài ≥ 20 ký tự / 64 hex", desc: "Phát hiện sk-..., JWT, hex 64 ký tự, chuỗi chữ+số dài." },
+          { key: "password", label: "Mật khẩu gần từ khoá (mật khẩu, pass, key, khoá)", desc: "Phát hiện giá trị đứng sát sau từ gợi ý bảo mật." },
+          { key: "url", label: "URL và tên miền (nội bộ & ngoài danh sách)", desc: "Chặn tên miền nội bộ và kiểm tra theo danh sách cho phép." },
+          { key: "phone", label: "Số điện thoại Việt Nam (+84 / 0xx)", desc: "Di động 10 số, máy bàn 02x, tổng đài 1800/1900." },
+          { key: "email", label: "Địa chỉ email", desc: "Email cá nhân, kế toán, quản trị." },
+          { key: "address", label: "Địa chỉ nhà (số nhà, ngõ, ngách, phường, quận, đường)", desc: "Địa chỉ cửa hàng, kho hàng, nhà khách." },
+          { key: "money", label: "Số tiền (đ, VND, triệu, k)", desc: "Giá vốn, doanh thu, công nợ, chiết khấu." },
+          { key: "licensePlate", label: "Biển số xe Việt Nam", desc: "Ô tô và xe máy (ví dụ 29A-71955, 30F12345)." },
+          { key: "idNumber", label: "Số giấy tờ định danh (CCCD / CMND / MST)", desc: "CCCD 12 số, CMND 9 số, mã số thuế kèm nhãn." },
+          { key: "secretWord", label: "Danh sách từ bí mật tuỳ chỉnh", desc: "Tên khách quen, tên dự án, kho nội bộ." }
+        ];
+
+        var TEST_SAMPLES = [
+          {
+            id: "api_key",
+            shortName: "Khoá API & Hex 64",
+            category: "apiKey",
+            text:
+              "Nhờ xem giúp đoạn cấu hình kết nối máy in hoá đơn của tiệm:\n" +
+              "TOKEN_IN=sk-proj-9a8b7c6d5e4f3g2h1i0j9k8l7m6n5o4p\n" +
+              "CHU_KY_WEBHOOK=4f8a9c12e7b305d61234567890abcdef4f8a9c12e7b305d61234567890abcdef\n" +
+              "MA_PHIEN=pos98234kLmN7788PqRsT2026"
+          },
+          {
+            id: "password",
+            shortName: "Mật khẩu & từ khoá",
+            category: "password",
+            text:
+              "Em gửi lại thông tin đăng nhập máy thu ngân sáng nay:\n" +
+              "Tài khoản thu ngân có mật khẩu: TiemNha@2026!\n" +
+              "Wifi kho pass là TraSen8899\n" +
+              "Khoá máy tính tiền = 492817 và key: pos_admin_7721"
+          },
+          {
+            id: "internal_url",
+            shortName: "Link nội bộ bị cấm",
+            category: "internalUrl",
+            text:
+              "Báo cáo tồn kho tự động chạy ở https://pos-sync.tiemnha.workers.dev/api/ton-kho\n" +
+              "Mã nguồn sổ quỹ để tại https://github.com/tiem-nha-minh/so-quy-2026\n" +
+              "Cơ sở dữ liệu nằm trên ep-winter-4921.neon.tech/neondb"
+          },
+          {
+            id: "urls_allow_deny",
+            shortName: "Link công khai vs ngoài",
+            category: "externalUrl",
+            text:
+              "Link sản phẩm công khai của tiệm vẫn giữ nguyên: https://tiemnhaminh.vn/san-pham/tra-sen-tay-ho\n" +
+              "Nhưng bảng giá sỉ đối tác đặt ở https://bang-gia-si.doitac-ngoai.org/thang-12 cần bị chặn lại."
+          },
+          {
+            id: "phone",
+            shortName: "Số điện thoại VN",
+            category: "phone",
+            text:
+              "Nhờ gọi xác nhận đơn gấp với khách theo số 0912 345 678 hoặc số phụ +84 987.654.321.\n" +
+              "Số máy bàn kho là 024 3825 1122."
+          },
+          {
+            id: "email",
+            shortName: "Địa chỉ email",
+            category: "email",
+            text:
+              "Gửi hoá đơn đỏ về ketoan.tiemnha@gmail.com và đồng gửi chu.tiem@tiemnha-noibo.vn trước 17h."
+          },
+          {
+            id: "address",
+            shortName: "Địa chỉ nhà / đường",
+            category: "address",
+            text:
+              "Đơn giao tận nơi đến số nhà 24B, ngõ 88, ngách 12/4 đường Cầu Giấy, phường Quan Hoa, quận Cầu Giấy, Hà Nội.\n" +
+              "Kho phụ nằm ở 15/3 đường Nguyễn Trãi, P. Bến Thành, Q.1, TP.HCM."
+          },
+          {
+            id: "money",
+            shortName: "Số tiền / giá vốn",
+            category: "money",
+            text:
+              "Giá nhập đợt này là 1.850.000đ mỗi thùng, bán lẻ 250k một hộp.\n" +
+              "Tổng công nợ đầu tháng còn 12,5 triệu và phí ship 35.000 VND."
+          },
+          {
+            id: "license_plate",
+            shortName: "Biển số xe giao hàng",
+            category: "licensePlate",
+            text:
+              "Xe tải giao hàng sáng nay mang biển số 29A-71955, xe dự phòng 30F12345.\n" +
+              "Anh giao hàng xe máy đi biển 29B1-648.20."
+          },
+          {
+            id: "id_and_secret",
+            shortName: "CCCD & Từ bí mật",
+            category: "secretWord",
+            text:
+              "Hồ sơ giao nhận cho Cô Lan chợ Hôm tại Kho Hậu Cần B2 thuộc Dự án Sổ Đỏ 2026.\n" +
+              "Số CCCD người nhận: 001092014589 (CMND cũ: 013456789)."
+          }
+        ];
+
+        var SAFE_SAMPLE_TEXT =
+          "Chào anh chị, tiệm gửi hướng dẫn pha trà sen ngon tại nhà:\n" +
+          "1. Dùng nước sôi khoảng 85 độ C, tráng ấm trước khi pha.\n" +
+          "2. Ủ trà trong 3 phút để giữ hương thơm tự nhiên, có thể thêm chút đường phèn tuỳ khẩu vị.\n" +
+          "Xem thêm bài hướng dẫn trên trang công khai: https://tiemnhaminh.vn/huong-dan-pha-tra";
+
+        // ------------------------------------------------------------
+        // Pure Utility Functions
+        // ------------------------------------------------------------
+
+        function cloneDefaults() {
+          return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+        }
+
+        function escapeHtml(str) {
+          return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        }
+
+        function escapeRegex(str) {
+          return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        }
+
+        function stripVietnameseChar(ch) {
+          if (ch === "đ") return "d";
+          if (ch === "Đ") return "D";
+          return ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        }
+
+        function buildNormalizedMap(text) {
+          var normChars = [];
+          var origIndices = [];
+          for (var i = 0; i < text.length; i++) {
+            var ch = text[i];
+            if (/[\u0300-\u036f]/.test(ch)) {
+              continue;
+            }
+            var stripped = stripVietnameseChar(ch).toLowerCase();
+            for (var j = 0; j < stripped.length; j++) {
+              normChars.push(stripped[j]);
+              origIndices.push(i);
+            }
+          }
+          return {
+            norm: normChars.join(""),
+            origIndices: origIndices
+          };
+        }
+
+        function isWordChar(ch) {
+          if (!ch) return false;
+          return /[\p{L}\p{N}_]/u.test(ch);
+        }
+
+        function sanitizeSettings(raw) {
+          var base = cloneDefaults();
+          if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+            return base;
+          }
+          if (Array.isArray(raw.internalDomains)) {
+            base.internalDomains = raw.internalDomains
+              .map(function (v) { return String(v || "").trim(); })
+              .filter(Boolean);
+          }
+          if (Array.isArray(raw.allowedDomains)) {
+            base.allowedDomains = raw.allowedDomains
+              .map(function (v) { return String(v || "").trim(); })
+              .filter(Boolean);
+          }
+          if (Array.isArray(raw.secretWords)) {
+            base.secretWords = raw.secretWords
+              .map(function (v) { return String(v || "").trim(); })
+              .filter(Boolean);
+          }
+          if (typeof raw.secretAccentInsensitive === "boolean") {
+            base.secretAccentInsensitive = raw.secretAccentInsensitive;
+          }
+          if (typeof raw.blockUnknownUrls === "boolean") {
+            base.blockUnknownUrls = raw.blockUnknownUrls;
+          }
+          if (raw.enabledCategories && typeof raw.enabledCategories === "object") {
+            Object.keys(base.enabledCategories).forEach(function (k) {
+              if (typeof raw.enabledCategories[k] === "boolean") {
+                base.enabledCategories[k] = raw.enabledCategories[k];
+              }
+            });
+          }
+          return base;
+        }
+
+        // ------------------------------------------------------------
+        // URL / Domain Matching
+        // ------------------------------------------------------------
+
+        function parseUrlCandidate(rawUrl) {
+          var cleaned = String(rawUrl || "").trim();
+          var withoutScheme = cleaned.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, "");
+          // Strip credentials user:pass@ if present in URL
+          var slashIdx = withoutScheme.indexOf("/");
+          var queryIdx = withoutScheme.indexOf("?");
+          var hashIdx = withoutScheme.indexOf("#");
+          var endHostIdx = withoutScheme.length;
+          if (slashIdx !== -1 && slashIdx < endHostIdx) endHostIdx = slashIdx;
+          if (queryIdx !== -1 && queryIdx < endHostIdx) endHostIdx = queryIdx;
+          if (hashIdx !== -1 && hashIdx < endHostIdx) endHostIdx = hashIdx;
+
+          var authority = withoutScheme.slice(0, endHostIdx);
+          var atIdx = authority.lastIndexOf("@");
+          var hostPort = atIdx !== -1 ? authority.slice(atIdx + 1) : authority;
+          var host = hostPort.replace(/:\d+$/, "").replace(/^www\./i, "").toLowerCase();
+          var pathPart = slashIdx !== -1 ? withoutScheme.slice(slashIdx) : "/";
+          var pathOnly = pathPart.split(/[?#]/)[0].toLowerCase();
+          var hasQuery = queryIdx !== -1;
+          var queryPart = hasQuery ? withoutScheme.slice(queryIdx + 1).split("#")[0] : "";
+
+          return {
+            host: host,
+            path: pathOnly,
+            hasAuth: atIdx !== -1,
+            hasQuery: hasQuery,
+            queryPart: queryPart
+          };
+        }
+
+        function matchDomainRule(parsed, ruleRaw) {
+          var rule = String(ruleRaw || "").trim().toLowerCase();
+          if (!rule) return false;
+          rule = rule.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, "").replace(/^www\./, "");
+
+          var slashIdx = rule.indexOf("/");
+          var ruleHost = slashIdx !== -1 ? rule.slice(0, slashIdx) : rule;
+          var rulePath = slashIdx !== -1 ? rule.slice(slashIdx) : "";
+          ruleHost = ruleHost.replace(/:\d+$/, "");
+
+          var hostMatched = false;
+          if (ruleHost.indexOf("*.") === 0) {
+            var suffix = ruleHost.slice(2);
+            hostMatched = parsed.host === suffix || parsed.host.endsWith("." + suffix);
+          } else {
+            hostMatched = parsed.host === ruleHost || parsed.host.endsWith("." + ruleHost);
+          }
+
+          if (!hostMatched) return false;
+          if (!rulePath || rulePath === "/" || rulePath === "/*") return true;
+
+          if (rulePath.endsWith("/*")) {
+            var prefix = rulePath.slice(0, -2);
+            return parsed.path === prefix || parsed.path.indexOf(prefix + "/") === 0;
+          }
+          if (rulePath.endsWith("*")) {
+            var openPrefix = rulePath.slice(0, -1);
+            return parsed.path.indexOf(openPrefix) === 0;
+          }
+          return (
+            parsed.path === rulePath ||
+            parsed.path.indexOf(rulePath + "/") === 0
+          );
+        }
+
+        function findMatchingRule(parsed, rules) {
+          for (var i = 0; i < rules.length; i++) {
+            if (matchDomainRule(parsed, rules[i])) {
+              return rules[i];
+            }
+          }
+          return null;
+        }
+
+        function trimTrailingPunctuation(str) {
+          var s = str;
+          while (s.length > 0 && /[.,;:!?)'"\]»”’>]$/.test(s)) {
+            if (s.endsWith(")") && (s.match(/\(/g) || []).length >= (s.match(/\)/g) || []).length) {
+              break;
+            }
+            s = s.slice(0, -1);
+          }
+          return s;
+        }
+
+        // ------------------------------------------------------------
+        // Core Pure Scanner Engine
+        // ------------------------------------------------------------
+
+        function scanText(text, settingsInput) {
+          var settings = sanitizeSettings(settingsInput);
+          var src = String(text || "");
+          if (!src.trim()) {
+            return {
+              status: "empty",
+              hits: [],
+              allowedUrls: [],
+              redactedText: "",
+              oneLineLog: "LỌC · 0 mục bị chặn · CHƯA CÓ NỘI DUNG"
+            };
+          }
+
+          var candidates = [];
+          var allowedRanges = [];
+          var allowedUrls = [];
+          var enabled = settings.enabledCategories;
+
+          function addCandidate(start, end, category, reason, placeholder, priority) {
+            if (end <= start) return;
+            var value = src.slice(start, end);
+            if (!value.trim()) return;
+            candidates.push({
+              start: start,
+              end: end,
+              text: value,
+              category: category,
+              reason: reason,
+              placeholder: placeholder || (CATEGORY_META[category] ? CATEGORY_META[category].placeholder : "[ĐÃ LƯỢC]"),
+              priority: priority
+            });
+          }
+
+          // 1. Emails (detect early so bare-domain matcher won't flag email host separately)
+          var emailRanges = [];
+          if (enabled.email) {
+            var emailRe = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+            var em;
+            while ((em = emailRe.exec(src)) !== null) {
+              emailRanges.push({ start: em.index, end: em.index + em[0].length });
+              addCandidate(
+                em.index,
+                em.index + em[0].length,
+                "email",
+                "Địa chỉ email cá nhân hoặc nội bộ",
+                "[EMAIL]",
+                95
+              );
+            }
+          }
+
+          function overlapsAny(start, end, ranges) {
+            for (var i = 0; i < ranges.length; i++) {
+              if (start < ranges[i].end && end > ranges[i].start) return true;
+            }
+            return false;
+          }
+
+          // 2. URLs and Domains
+          var blockedUrlRanges = [];
+          if (enabled.url) {
+            // 2a. Full URLs with scheme
+            var fullUrlRe = /(?:https?|ftps?|postgres(?:ql)?|mysql|redis|mongodb(?:\+srv)?):\/\/[^\s<>"'`{}|\\\^]+/gi;
+            var um;
+            while ((um = fullUrlRe.exec(src)) !== null) {
+              var rawMatch = trimTrailingPunctuation(um[0]);
+              var uStart = um.index;
+              var uEnd = uStart + rawMatch.length;
+              var parsed = parseUrlCandidate(rawMatch);
+
+              var internalHit = findMatchingRule(parsed, settings.internalDomains);
+              if (internalHit) {
+                blockedUrlRanges.push({ start: uStart, end: uEnd });
+                addCandidate(
+                  uStart,
+                  uEnd,
+                  "internalUrl",
+                  'Đường dẫn nội bộ bị cấm (khớp quy tắc "' + internalHit + '")',
+                  "[LINK NỘI BỘ]",
+                  100
+                );
+              } else if (parsed.hasAuth) {
+                blockedUrlRanges.push({ start: uStart, end: uEnd });
+                addCandidate(
+                  uStart,
+                  uEnd,
+                  "internalUrl",
+                  "Đường dẫn chứa thông tin đăng nhập / chuỗi kết nối",
+                  "[LINK NỘI BỘ]",
+                  100
+                );
+              } else {
+                var allowHit = findMatchingRule(parsed, settings.allowedDomains);
+                if (allowHit) {
+                  // Protect host+path from false positives, but still scan query string if present
+                  var protectEnd = parsed.hasQuery ? uStart + rawMatch.indexOf("?") : uEnd;
+                  allowedRanges.push({ start: uStart, end: protectEnd });
+                  allowedUrls.push({ text: rawMatch, rule: allowHit });
+                } else if (settings.blockUnknownUrls) {
+                  blockedUrlRanges.push({ start: uStart, end: uEnd });
+                  addCandidate(
+                    uStart,
+                    uEnd,
+                    "externalUrl",
+                    "Đường dẫn chưa nằm trong danh sách tên miền công khai được phép",
+                    "[LINK]",
+                    97
+                  );
+                }
+              }
+            }
+
+            // 2b. Bare domains & localhost (without scheme)
+            var tldSet = [
+              "vn", "com", "net", "org", "dev", "tech", "io", "app", "co", "ai",
+              "cloud", "internal", "local", "gov", "edu", "info", "biz", "shop",
+              "store", "site", "online", "xyz", "me", "gg", "ly", "gl", "page",
+              "link", "work", "pro", "us", "uk", "sg", "jp", "kr"
+            ];
+            settings.internalDomains.concat(settings.allowedDomains).forEach(function (rule) {
+              var hostPart = String(rule || "")
+                .toLowerCase()
+                .replace(/^[a-z]+:\/\//, "")
+                .split("/")[0]
+                .replace(/:\d+$/, "");
+              var parts = hostPart.split(".");
+              var tld = parts[parts.length - 1];
+              if (tld && /^[a-z]{2,15}$/.test(tld) && tldSet.indexOf(tld) === -1) {
+                tldSet.push(tld);
+              }
+            });
+
+            var bareDomainRe = new RegExp(
+              "(?<![A-Za-z0-9@._/-])(?:(?:www\\.)?[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\\.(?:" +
+                tldSet.join("|") +
+                ")|localhost(?::\\d+)?)(?:\\/[^\\s<>\"'`{}|\\\\^]*)?(?![A-Za-z0-9@._-])",
+              "gi"
+            );
+
+            var bm;
+            while ((bm = bareDomainRe.exec(src)) !== null) {
+              var bRaw = trimTrailingPunctuation(bm[0]);
+              var bStart = bm.index;
+              var bEnd = bStart + bRaw.length;
+              if (
+                overlapsAny(bStart, bEnd, emailRanges) ||
+                overlapsAny(bStart, bEnd, blockedUrlRanges) ||
+                overlapsAny(bStart, bEnd, allowedRanges)
+              ) {
+                continue;
+              }
+              var bParsed = parseUrlCandidate(bRaw);
+              var bInternal = findMatchingRule(bParsed, settings.internalDomains);
+              if (bInternal) {
+                blockedUrlRanges.push({ start: bStart, end: bEnd });
+                addCandidate(
+                  bStart,
+                  bEnd,
+                  "internalUrl",
+                  'Tên miền nội bộ bị cấm (khớp quy tắc "' + bInternal + '")',
+                  "[LINK NỘI BỘ]",
+                  99
+                );
+              } else {
+                var bAllow = findMatchingRule(bParsed, settings.allowedDomains);
+                if (bAllow) {
+                  allowedRanges.push({ start: bStart, end: bEnd });
+                  allowedUrls.push({ text: bRaw, rule: bAllow });
+                } else if (settings.blockUnknownUrls) {
+                  blockedUrlRanges.push({ start: bStart, end: bEnd });
+                  addCandidate(
+                    bStart,
+                    bEnd,
+                    "externalUrl",
+                    "Tên miền chưa nằm trong danh sách công khai được phép",
+                    "[LINK]",
+                    96
+                  );
+                }
+              }
+            }
+          }
+
+          // 3. Custom Secret Words (highest priority over general text patterns)
+          if (enabled.secretWord && settings.secretWords.length > 0) {
+            var sortedWords = settings.secretWords
+              .slice()
+              .sort(function (a, b) { return b.length - a.length; });
+
+            if (settings.secretAccentInsensitive) {
+              var normMap = buildNormalizedMap(src);
+              sortedWords.forEach(function (word) {
+                var normWord = buildNormalizedMap(word).norm.trim();
+                if (!normWord) return;
+                var searchFrom = 0;
+                while (true) {
+                  var idx = normMap.norm.indexOf(normWord, searchFrom);
+                  if (idx === -1) break;
+                  var origStart = normMap.origIndices[idx];
+                  var lastNormIdx = idx + normWord.length - 1;
+                  var origEnd = normMap.origIndices[lastNormIdx] + 1;
+                  // Include any trailing combining diacritical marks on last char
+                  while (origEnd < src.length && /[\u0300-\u036f]/.test(src[origEnd])) {
+                    origEnd++;
+                  }
+                  var beforeOk = origStart === 0 || !isWordChar(src[origStart - 1]);
+                  var afterOk = origEnd >= src.length || !isWordChar(src[origEnd]);
+                  if (beforeOk && afterOk) {
+                    addCandidate(
+                      origStart,
+                      origEnd,
+                      "secretWord",
+                      'Khớp từ bí mật nội bộ "' + word + '"',
+                      "[TỪ BÍ MẬT]",
+                      98
+                    );
+                  }
+                  searchFrom = idx + normWord.length;
+                }
+              });
+            } else {
+              sortedWords.forEach(function (word) {
+                var wRe = new RegExp(escapeRegex(word), "g");
+                var wm;
+                while ((wm = wRe.exec(src)) !== null) {
+                  var wStart = wm.index;
+                  var wEnd = wStart + wm[0].length;
+                  var beforeOk = wStart === 0 || !isWordChar(src[wStart - 1]);
+                  var afterOk = wEnd >= src.length || !isWordChar(src[wEnd]);
+                  if (beforeOk && afterOk) {
+                    addCandidate(
+                      wStart,
+                      wEnd,
+                      "secretWord",
+                      'Khớp từ bí mật nội bộ "' + word + '"',
+                      "[TỪ BÍ MẬT]",
+                      98
+                    );
+                  }
+                }
+              });
+            }
+          }
+
+          // 4. API Keys, Tokens, 64-char Hex & Long Random Strings (>= 20 chars letters+digits)
+          if (enabled.apiKey) {
+            // 4a. PEM Private Key block
+            var pemRe = /-----BEGIN [A-Z0-9 ]+PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]+PRIVATE KEY-----/g;
+            var pm;
+            while ((pm = pemRe.exec(src)) !== null) {
+              addCandidate(
+                pm.index,
+                pm.index + pm[0].length,
+                "apiKey",
+                "Khối khoá bí mật (Private Key PEM)",
+                "[KHOÁ]",
+                96
+              );
+            }
+
+            // 4b. Known token/key prefixes & JWT
+            var knownKeyPatterns = [
+              { re: /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, reason: "Token đăng nhập JWT" },
+              { re: /\b(?:sk-(?:proj-|ant-|live-|test-)?[A-Za-z0-9_-]{16,}|pk_(?:live|test)_[A-Za-z0-9]{16,})\b/g, reason: "Khoá API dịch vụ (dạng sk-/pk_)" },
+              { re: /\bAIza[0-9A-Za-z_-]{30,}\b/g, reason: "Khoá API Google (AIza...)" },
+              { re: /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b/g, reason: "Token truy cập GitHub" },
+              { re: /\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, reason: "Token truy cập cá nhân GitHub (PAT)" },
+              { re: /\bxox[baprs]-[A-Za-z0-9-]{16,}\b/g, reason: "Token Slack nội bộ" },
+              { re: /\bAKIA[0-9A-Z]{16}\b/g, reason: "Khoá truy cập AWS (AKIA...)" },
+              { re: /\b(?:sbp|npg|hf|r8)_[A-Za-z0-9_-]{16,}\b/g, reason: "Khoá truy cập dịch vụ đám mây" }
+            ];
+            knownKeyPatterns.forEach(function (kp) {
+              var km;
+              while ((km = kp.re.exec(src)) !== null) {
+                addCandidate(km.index, km.index + km[0].length, "apiKey", kp.reason, "[KHOÁ]", 94);
+              }
+            });
+
+            // 4c. 64-char hex strings (and 32-128 hex secrets with both digits and a-f)
+            var hex64Re = /(?<![A-Za-z0-9])[a-fA-F0-9]{64}(?![A-Za-z0-9])/g;
+            var hm;
+            while ((hm = hex64Re.exec(src)) !== null) {
+              addCandidate(
+                hm.index,
+                hm.index + hm[0].length,
+                "apiKey",
+                "Chuỗi hex 64 ký tự (nghi khoá bí mật / chữ ký bảo mật)",
+                "[KHOÁ]",
+                93
+              );
+            }
+
+            var hexLongRe = /(?<![A-Za-z0-9])[a-fA-F0-9]{32,128}(?![A-Za-z0-9])/g;
+            var hlm;
+            while ((hlm = hexLongRe.exec(src)) !== null) {
+              var hv = hlm[0];
+              if (hv.length !== 64 && /[a-fA-F]/.test(hv) && /\d/.test(hv)) {
+                addCandidate(
+                  hlm.index,
+                  hlm.index + hv.length,
+                  "apiKey",
+                  "Chuỗi mã hex dài (" + hv.length + " ký tự, nghi token/hash bí mật)",
+                  "[KHOÁ]",
+                  91
+                );
+              }
+            }
+
+            // 4d. Long random strings (>= 20 chars of letters + digits; '=' only allowed as trailing base64 padding)
+            var longRandRe = /(?<![A-Za-z0-9/_.-])[A-Za-z0-9][A-Za-z0-9_+\/-]{18,}[A-Za-z0-9]={0,2}(?![A-Za-z0-9])/g;
+            var rm;
+            while ((rm = longRandRe.exec(src)) !== null) {
+              var tok = rm[0];
+              var rStart = rm.index;
+              var rEnd = rStart + tok.length;
+              if (
+                overlapsAny(rStart, rEnd, blockedUrlRanges) ||
+                overlapsAny(rStart, rEnd, allowedRanges) ||
+                overlapsAny(rStart, rEnd, emailRanges)
+              ) {
+                continue;
+              }
+              if (tok.length >= 20 && /[A-Za-z]/.test(tok) && /\d/.test(tok)) {
+                // Skip if it looks purely like a natural kebab-case slug with only a year at end
+                var isPlainSlug = /^[a-z]+(?:-[a-z]+){2,}-(?:19|20)\d{2}$/.test(tok);
+                if (!isPlainSlug) {
+                  addCandidate(
+                    rStart,
+                    rEnd,
+                    "apiKey",
+                    "Chuỗi ngẫu nhiên dài (" + tok.length + " ký tự chữ + số, nghi khoá/token)",
+                    "[KHOÁ]",
+                    90
+                  );
+                }
+              }
+            }
+          }
+
+          // 5. Passwords / secrets near keywords (mật khẩu, pass, key, khoá, mk, pin, token, secret)
+          if (enabled.password) {
+            var passRe =
+              /(?<![\p{L}\p{N}])(mật\s+khẩu|mat\s+khau|mật\s+mã|mat\s+ma|password|passwd|pass|pwd|mk|mã\s+pin|ma\s+pin|api[\s_-]?key|secret[\s_-]?key|access[\s_-]?key|private[\s_-]?key|secret|token|khoá|khóa|key)(?![\p{L}\p{N}])(?:\s+[\p{L}\p{N}_-]{1,16}){0,2}\s*(?:[:=]\s*|\s+(?:là|la|is)\s+)(["'`][^"'`\r\n]{3,120}["'`]|[^\s,;.()<>[\]{}]{4,120})/giu;
+            var pwm;
+            while ((pwm = passRe.exec(src)) !== null) {
+              var fullStr = pwm[0];
+              var kwLabel = pwm[1];
+              var valStr = pwm[2];
+              var valOffset = fullStr.lastIndexOf(valStr);
+              var pStart = pwm.index + valOffset;
+              var pEnd = pStart + valStr.length;
+
+              // Strip surrounding quotes from matched secret value if quoted
+              var cleanVal = valStr;
+              if (
+                (cleanVal.startsWith('"') && cleanVal.endsWith('"')) ||
+                (cleanVal.startsWith("'") && cleanVal.endsWith("'")) ||
+                (cleanVal.startsWith("`") && cleanVal.endsWith("`"))
+              ) {
+                pStart += 1;
+                pEnd -= 1;
+                cleanVal = src.slice(pStart, pEnd);
+              }
+
+              // Avoid false positives when value is a plain Vietnamese/English stopword after "là"
+              var lowerVal = cleanVal.toLowerCase();
+              var benignWords = [
+                "không", "khong", "được", "duoc", "cần", "can", "phải", "phai",
+                "một", "mot", "những", "nhung", "của", "cua", "cho", "với", "voi",
+                "quan", "chính", "chinh", "mới", "moi", "cũ", "cu", "rất", "rat",
+                "nội", "noi", "ngoài", "ngoai", "trống", "trong", "gì", "gi", "nào", "nao"
+              ];
+              if (benignWords.indexOf(lowerVal) !== -1) {
+                continue;
+              }
+              if (overlapsAny(pStart, pEnd, blockedUrlRanges) || overlapsAny(pStart, pEnd, allowedRanges)) {
+                continue;
+              }
+
+              var isKeyKeyword = /key|khoá|khóa|token|secret/i.test(kwLabel);
+              addCandidate(
+                pStart,
+                pEnd,
+                "password",
+                'Giá trị nhạy cảm đứng ngay sau từ "' + kwLabel + '"',
+                isKeyKeyword ? "[KHOÁ]" : "[MẬT KHẨU]",
+                92
+              );
+            }
+
+            // Also catch compact "pass <credential>" or "mk <credential>" without colon when token has digits/symbols
+            var compactPassRe =
+              /(?<![\p{L}\p{N}])(mật\s+khẩu|mat\s+khau|password|pass|mk)\s+([^\s,;.()<>[\]{}]{5,64})/giu;
+            var cpm;
+            while ((cpm = compactPassRe.exec(src)) !== null) {
+              var cKw = cpm[1];
+              var cVal = cpm[2];
+              var cValClean = cVal.replace(/[.,;:!?]+$/, "");
+              if (!cValClean || cValClean.length < 5) continue;
+              // Require digits or special symbol (not plain Vietnamese word)
+              if (!/[\d!@#$%^&*_+=~-]/.test(cValClean)) continue;
+              var cStart = cpm.index + cpm[0].lastIndexOf(cVal);
+              var cEnd = cStart + cValClean.length;
+              if (overlapsAny(cStart, cEnd, blockedUrlRanges) || overlapsAny(cStart, cEnd, allowedRanges)) {
+                continue;
+              }
+              addCandidate(
+                cStart,
+                cEnd,
+                "password",
+                'Mật khẩu đứng ngay sau từ "' + cKw + '"',
+                "[MẬT KHẨU]",
+                91
+              );
+            }
+          }
+
+          // 6. ID Numbers (CCCD 12 digits, CMND 9 digits near label, MST near label, Passport near label)
+          if (enabled.idNumber) {
+            // 6a. Vietnamese 12-digit CCCD (starts with 0, province 001-096)
+            var cccdRe = /(?<!\d)0(?:0[1-9]|[1-8]\d|9[0-6])(?:[\s.-]?\d){9}(?!\d)/g;
+            var idm;
+            while ((idm = cccdRe.exec(src)) !== null) {
+              var digitsOnly = idm[0].replace(/\D/g, "");
+              if (digitsOnly.length === 12) {
+                addCandidate(
+                  idm.index,
+                  idm.index + idm[0].length,
+                  "idNumber",
+                  "Số căn cước công dân (CCCD 12 chữ số)",
+                  "[CCCD/CMND]",
+                  89
+                );
+              }
+            }
+
+            // 6b. CMND / CCCD / MST / Hộ chiếu near explicit label
+            var labeledIdRe =
+              /(?<![\p{L}\p{N}])(cccd|cmnd|căn\s+cước(?:\s+công\s+dân)?|chứng\s+minh(?:\s+nhân\s+dân)?|số\s+định\s+danh|mã\s+số\s+thuế|mst|hộ\s+chiếu|passport)(?![\p{L}\p{N}])(?:\s+[\p{L}]{1,12}){0,2}\s*(?:[:=]\s*|\s+là\s+|\s+)([A-Z]?\d(?:[\s.-]?\d){7,12})/giu;
+            var lid;
+            while ((lid = labeledIdRe.exec(src)) !== null) {
+              var idLabel = lid[1];
+              var idVal = lid[2].replace(/[.\s-]+$/, "");
+              var dCount = idVal.replace(/\D/g, "").length;
+              if (dCount >= 7 && dCount <= 13) {
+                var idStart = lid.index + lid[0].lastIndexOf(lid[2]);
+                var idEnd = idStart + idVal.length;
+                addCandidate(
+                  idStart,
+                  idEnd,
+                  "idNumber",
+                  'Số định danh / giấy tờ đi kèm nhãn "' + idLabel + '"',
+                  "[CCCD/CMND]",
+                  89
+                );
+              }
+            }
+          }
+
+          // 7. Vietnamese Phone Numbers (+84 / 0xx / landlines / hotlines)
+          if (enabled.phone) {
+            var phonePatterns = [
+              {
+                re: /(?<![A-Za-z0-9])(?:\(\+84\)|\+84|0084)[\s.-]?0?(?:[235789])(?:[\s.-]?\d){8,9}(?![A-Za-z0-9])/g,
+                reason: "Số điện thoại Việt Nam (định dạng quốc tế +84)",
+                minDigits: 11,
+                maxDigits: 13
+              },
+              {
+                re: /(?<![A-Za-z0-9])0(?:3[2-9]|5[25689]|7[06-9]|8[1-9]|9[0-9])(?:[\s.-]?\d){7}(?![A-Za-z0-9])/g,
+                reason: "Số điện thoại di động Việt Nam (10 số)",
+                minDigits: 10,
+                maxDigits: 10
+              },
+              {
+                re: /(?<![A-Za-z0-9])02\d(?:[\s.-]?\d){7,8}(?![A-Za-z0-9])/g,
+                reason: "Số điện thoại cố định Việt Nam (đầu số 02x)",
+                minDigits: 10,
+                maxDigits: 11
+              },
+              {
+                re: /(?<![A-Za-z0-9])(?:1800|1900)[\s.-]?\d{4}(?:[\s.-]?\d{2})?(?![A-Za-z0-9])/g,
+                reason: "Số tổng đài điện thoại (1800/1900)",
+                minDigits: 8,
+                maxDigits: 10
+              }
+            ];
+
+            phonePatterns.forEach(function (pp) {
+              var phm;
+              while ((phm = pp.re.exec(src)) !== null) {
+                var rawPh = phm[0];
+                var dLen = rawPh.replace(/\D/g, "").length;
+                if (dLen >= pp.minDigits && dLen <= pp.maxDigits) {
+                  addCandidate(
+                    phm.index,
+                    phm.index + rawPh.length,
+                    "phone",
+                    pp.reason,
+                    "[SỐ ĐIỆN THOẠI]",
+                    86
+                  );
+                }
+              }
+            });
+          }
+
+          // 8. Vehicle License Plates (Vietnam)
+          if (enabled.licensePlate) {
+            var platePatterns = [
+              // Motorbike: 29B1-648.20, 59X2 45678, 29-B1 123.45
+              /(?<![A-Za-z0-9])(?:1[1-9]|[2-9]\d)-?[A-Z]\d[\s-]?\d{3}\.?\d{2}(?![A-Za-z0-9])/g,
+              /(?<![A-Za-z0-9])(?:1[1-9]|[2-9]\d)-?[A-Z]\d[\s-]\d{4}(?![A-Za-z0-9])/g,
+              // Car / truck: 29A-71955, 30F12345, 51G-889.01, 80NG-123.45
+              /(?<![A-Za-z0-9])(?:1[1-9]|[2-9]\d)[A-Z]{1,2}[\s-]?\d{3}\.?\d{2}(?![A-Za-z0-9])/g,
+              /(?<![A-Za-z0-9])(?:1[1-9]|[2-9]\d)[A-Z]{1,2}-\d{4}(?![A-Za-z0-9])/g
+            ];
+            platePatterns.forEach(function (plRe) {
+              var plm;
+              while ((plm = plRe.exec(src)) !== null) {
+                addCandidate(
+                  plm.index,
+                  plm.index + plm[0].length,
+                  "licensePlate",
+                  "Biển số xe cơ giới Việt Nam",
+                  "[BIỂN SỐ]",
+                  84
+                );
+              }
+            });
+          }
+
+          // 9. Street Addresses (Vietnamese: số nhà, ngõ, ngách, hẻm, đường, phố, phường, quận, huyện...)
+          if (enabled.address) {
+            var UP = "A-ZĐÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ";
+            var capWord = "[" + UP + "][\\p{L}0-9]*";
+            var capPhrase = capWord + "(?:\\s+(?:" + capWord + "|\\d+[A-Za-z]?|tháng|Tháng|của)){0,4}";
+
+            var addrSegmentPatterns = [
+              // số nhà 24B / số 12/4A
+              new RegExp("(?:số\\s+nhà|sn\\.?)\\s*\\d+[A-Za-z]?(?:\\/\\d+[A-Za-z]?)*", "giu"),
+              // ngõ 88 / ngách 12/4 / hẻm 102/5 Cách Mạng Tháng 8
+              new RegExp("(?:ngõ|ngách|hẻm|kiệt)\\s*\\d+[A-Za-z]?(?:\\/\\d+[A-Za-z]?)*(?:\\s+" + capPhrase + ")?", "giu"),
+              // 15/3 đường Nguyễn Trãi or số 15 đường Lê Lợi
+              new RegExp("(?:(?:số\\s+)?\\d+[A-Za-z]?(?:\\/\\d+[A-Za-z]?)+\\s*,?\\s*)?(?:đường|phố)\\s+" + capPhrase, "gu"),
+              // số 15 đường/phố (case-insensitive on prefix, capitalized street name)
+              new RegExp("(?:[Ss]ố\\s+\\d+[A-Za-z]?(?:\\/\\d+[A-Za-z]?)*\\s*,?\\s*)?(?:[Đđ]ường|[Pp]hố)\\s+" + capPhrase, "gu"),
+              // phường Quan Hoa / P. Bến Thành / phường 10 / quận Cầu Giấy / Q.1 / huyện / thị xã
+              new RegExp("(?:[Pp]hường|P\\.|[Qq]uận|Q\\.|[Hh]uyện|[Tt]hị\\s+xã|TX\\.)\\s*(?:\\d{1,2}|" + capPhrase + ")", "gu"),
+              // chung cư / tòa nhà / căn hộ
+              new RegExp("(?:[Cc]hung\\s+cư|[Tt][òo]a\\s+nhà|[Cc]ăn\\s+hộ)\\s+[A-Z0-9][\\p{L}0-9-]{0,18}(?:\\s+" + capWord + "|\\s+\\d+[A-Za-z]?){0,2}", "gu")
+            ];
+
+            var rawAddrSpans = [];
+            addrSegmentPatterns.forEach(function (aRe) {
+              var am;
+              while ((am = aRe.exec(src)) !== null) {
+                var aStart = am.index;
+                var aEnd = aStart + am[0].length;
+                if (aStart > 0 && isWordChar(src[aStart - 1])) continue;
+                rawAddrSpans.push({ start: aStart, end: aEnd });
+              }
+            });
+
+            if (rawAddrSpans.length > 0) {
+              rawAddrSpans.sort(function (a, b) {
+                return a.start - b.start || b.end - a.end;
+              });
+
+              var mergedAddr = [rawAddrSpans[0]];
+              for (var ai = 1; ai < rawAddrSpans.length; ai++) {
+                var prev = mergedAddr[mergedAddr.length - 1];
+                var cur = rawAddrSpans[ai];
+                var gap = src.slice(prev.end, cur.start);
+                if (cur.start <= prev.end || /^[\s,;-]{1,5}$/.test(gap)) {
+                  if (cur.end > prev.end) prev.end = cur.end;
+                } else {
+                  mergedAddr.push({ start: cur.start, end: cur.end });
+                }
+              }
+
+              // Extend trailing city / province if immediately attached with comma
+              var cityTailRe = /^\s*,\s*(?:(?:TP\.?\s*|Thành\s+phố\s+)?(?:Hà\s+Nội|Hồ\s+Chí\s+Minh|HCM|Đà\s+Nẵng|Hải\s+Phòng|Cần\s+Thơ|Bình\s+Dương|Đồng\s+Nai|Huế|Nha\s+Trang|Vũng\s+Tàu))/iu;
+              // Extend leading house number like "15/3 " or "số 15 " if right before merged address
+              var leadHouseRe = /(?:^|[\s,:;(])((?:số\s+)?\d+[A-Za-z]?(?:\/\d+[A-Za-z]?)*)\s*,?\s*$/i;
+
+              mergedAddr.forEach(function (span) {
+                var beforeChunk = src.slice(Math.max(0, span.start - 24), span.start);
+                var leadMatch = beforeChunk.match(leadHouseRe);
+                if (leadMatch) {
+                  var numText = leadMatch[1];
+                  var offsetInBefore = beforeChunk.lastIndexOf(numText);
+                  var candidateStart = Math.max(0, span.start - 24) + offsetInBefore;
+                  // Only attach if it doesn't cross a newline
+                  if (src.slice(candidateStart, span.start).indexOf("\n") === -1) {
+                    span.start = candidateStart;
+                  }
+                }
+
+                var afterChunk = src.slice(span.end, span.end + 40);
+                var tailMatch = afterChunk.match(cityTailRe);
+                if (tailMatch) {
+                  span.end += tailMatch[0].length;
+                }
+
+                addCandidate(
+                  span.start,
+                  span.end,
+                  "address",
+                  "Địa chỉ đường phố / số nhà / khu vực",
+                  "[ĐỊA CHỈ]",
+                  80
+                );
+              });
+            }
+          }
+
+          // 10. Money Amounts (đ, VND, VNĐ, đồng, triệu, tr, tỷ, nghìn, ngàn, k)
+          if (enabled.money) {
+            var moneyPatterns = [
+              // 1.850.000đ, 35.000 VND, 500.000 đồng, 200.000 vnđ
+              {
+                re: /(?<![\p{L}\p{N}])\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?\s?(?:vnđ|vnd|đồng|đ)(?![\p{L}\p{N}])/giu,
+                reason: "Số tiền tính bằng đồng / VND"
+              },
+              // 1.850.000d (only with thousand separator so "5d" isn't false positive)
+              {
+                re: /(?<![\p{L}\p{N}])\d{1,3}(?:[.,]\d{3})+\s?d(?![\p{L}\p{N}])/giu,
+                reason: "Số tiền tính bằng đồng (viết tắt d)"
+              },
+              // 12,5 triệu, 2.5tr, 3 tỷ, 500 nghìn, 500 ngàn
+              {
+                re: /(?<![\p{L}\p{N}])\d+(?:[.,]\d+)?\s?(?:triệu(?:\s+đồng)?|tỷ(?:\s+đồng)?|tỉ(?:\s+đồng)?|nghìn(?:\s+đồng)?|ngàn(?:\s+đồng)?|tr(?:\s+đồng)?)(?![\p{L}\p{N}])/giu,
+                reason: "Số tiền theo đơn vị nghìn / triệu / tỷ"
+              },
+              // 250k, 45K, 1.500k (avoid 2K/4K/8K when followed by video/screen terms)
+              {
+                re: /(?<![\p{L}\p{N}])\d+(?:[.,]\d+)?k(?![\p{L}\p{N}])/giu,
+                reason: "Số tiền viết tắt theo nghìn đồng (k)",
+                check: function (matchText, endIdx) {
+                  if (/^[248]k$/i.test(matchText)) {
+                    var lookAhead = src.slice(endIdx, endIdx + 20).toLowerCase();
+                    if (/^\s*(?:uhd|hd|video|ảnh|anh|màn|man|tv|camera|fps|phim)/.test(lookAhead)) {
+                      return false;
+                    }
+                  }
+                  return true;
+                }
+              },
+              // USD / $
+              {
+                re: /(?<![\p{L}\p{N}])(?:\$\s?\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?\s?USD)(?![\p{L}\p{N}])/giu,
+                reason: "Số tiền ngoại tệ (USD / $)"
+              }
+            ];
+
+            moneyPatterns.forEach(function (mp) {
+              var mm;
+              while ((mm = mp.re.exec(src)) !== null) {
+                var mEnd = mm.index + mm[0].length;
+                if (mp.check && !mp.check(mm[0], mEnd)) continue;
+                addCandidate(mm.index, mEnd, "money", mp.reason, "[SỐ TIỀN]", 76);
+              }
+            });
+          }
+
+          // Resolve overlaps: higher priority wins, then longer span, then earlier position
+          candidates.sort(function (a, b) {
+            if (b.priority !== a.priority) return b.priority - a.priority;
+            var lenDiff = (b.end - b.start) - (a.end - a.start);
+            if (lenDiff !== 0) return lenDiff;
+            return a.start - b.start;
+          });
+
+          var selected = [];
+          for (var ci = 0; ci < candidates.length; ci++) {
+            var cand = candidates[ci];
+            var conflict = false;
+            for (var si = 0; si < selected.length; si++) {
+              if (cand.start < selected[si].end && cand.end > selected[si].start) {
+                conflict = true;
+                break;
+              }
+            }
+            if (!conflict) {
+              selected.push(cand);
+            }
+          }
+
+          selected.sort(function (a, b) {
+            return a.start - b.start;
+          });
+
+          // Build redacted text
+          var parts = [];
+          var cursor = 0;
+          selected.forEach(function (hit) {
+            parts.push(src.slice(cursor, hit.start));
+            parts.push(hit.placeholder);
+            cursor = hit.end;
+          });
+          parts.push(src.slice(cursor));
+          var redactedText = parts.join("");
+
+          var status = selected.length === 0 ? "safe" : "blocked";
+          var verdictWord = status === "safe" ? "AN TOÀN ĐỂ GỬI" : "KHÔNG ĐƯỢC GỬI";
+          var oneLineLog = "LỌC · " + selected.length + " mục bị chặn · " + verdictWord;
+
+          return {
+            status: status,
+            hits: selected,
+            allowedUrls: allowedUrls,
+            redactedText: redactedText,
+            oneLineLog: oneLineLog
+          };
+        }
+
+        // Expose engine globally for deterministic verification & testing
+        window.__BAN_LOC__ = {
+          DEFAULT_SETTINGS: DEFAULT_SETTINGS,
+          TEST_SAMPLES: TEST_SAMPLES,
+          SAFE_SAMPLE_TEXT: SAFE_SAMPLE_TEXT,
+          sanitizeSettings: sanitizeSettings,
+          scanText: scanText,
+          matchDomainRule: matchDomainRule,
+          parseUrlCandidate: parseUrlCandidate
+        };
+
+        // ------------------------------------------------------------
+        // Browser UI Controller (only runs when DOM is present)
+        // ------------------------------------------------------------
+        if (typeof document === "undefined") {
+          return;
+        }
+
+        function loadSettings() {
+          try {
+            var saved = window.localStorage.getItem(STORAGE_KEY);
+            if (!saved) return cloneDefaults();
+            return sanitizeSettings(JSON.parse(saved));
+          } catch (err) {
+            return cloneDefaults();
+          }
+        }
+
+        function saveSettings(next) {
+          state.settings = sanitizeSettings(next);
+          try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.settings));
+          } catch (err) {
+            // Ignore storage quota errors gracefully
+          }
+        }
+
+        var state = {
+          settings: loadSettings(),
+          activeTab: "scanner",
+          activeSampleId: null,
+          lastScan: null,
+          generatedRedacted: "",
+          redactedSourceText: null,
+          activeHitIndex: -1
+        };
+
+        // DOM references
+        var el = {
+          tabScanner: document.getElementById("tabScanner"),
+          tabSettings: document.getElementById("tabSettings"),
+          viewScanner: document.getElementById("viewScanner"),
+          viewSettings: document.getElementById("viewSettings"),
+          btnTopClear: document.getElementById("btnTopClear"),
+
+          verdictPanel: document.getElementById("verdictPanel"),
+          verdictIcon: document.getElementById("verdictIcon"),
+          verdictTitle: document.getElementById("verdictTitle"),
+          verdictSub: document.getElementById("verdictSub"),
+          btnCreateRedacted: document.getElementById("btnCreateRedacted"),
+          btnCopyRedactedTop: document.getElementById("btnCopyRedactedTop"),
+          oneLineLog: document.getElementById("oneLineLog"),
+          btnCopyLog: document.getElementById("btnCopyLog"),
+          copyFeedback: document.getElementById("copyFeedback"),
+
+          sourceInput: document.getElementById("sourceInput"),
+          inputStats: document.getElementById("inputStats"),
+          ruleSummaryMeta: document.getElementById("ruleSummaryMeta"),
+          btnSafeSample: document.getElementById("btnSafeSample"),
+          btnClearInput: document.getElementById("btnClearInput"),
+          samplesGrid: document.getElementById("samplesGrid"),
+
+          hitCountMeta: document.getElementById("hitCountMeta"),
+          highlightedPreview: document.getElementById("highlightedPreview"),
+          allowedUrlsNote: document.getElementById("allowedUrlsNote"),
+          emptyHitsMsg: document.getElementById("emptyHitsMsg"),
+          hitsList: document.getElementById("hitsList"),
+          hitsHint: document.getElementById("hitsHint"),
+
+          redactedSection: document.getElementById("redactedSection"),
+          redactedMeta: document.getElementById("redactedMeta"),
+          redactedStaleNotice: document.getElementById("redactedStaleNotice"),
+          redactedOutput: document.getElementById("redactedOutput"),
+          btnCopyRedacted: document.getElementById("btnCopyRedacted"),
+          btnRescanRedacted: document.getElementById("btnRescanRedacted"),
+          redactedFeedback: document.getElementById("redactedFeedback"),
+
+          internalCountMeta: document.getElementById("internalCountMeta"),
+          formAddInternal: document.getElementById("formAddInternal"),
+          inputInternalDomain: document.getElementById("inputInternalDomain"),
+          listInternalDomains: document.getElementById("listInternalDomains"),
+
+          allowedCountMeta: document.getElementById("allowedCountMeta"),
+          formAddAllowed: document.getElementById("formAddAllowed"),
+          inputAllowedDomain: document.getElementById("inputAllowedDomain"),
+          listAllowedDomains: document.getElementById("listAllowedDomains"),
+
+          secretWordsCountMeta: document.getElementById("secretWordsCountMeta"),
+          formAddSecretWord: document.getElementById("formAddSecretWord"),
+          inputSecretWord: document.getElementById("inputSecretWord"),
+          optSecretAccentInsensitive: document.getElementById("optSecretAccentInsensitive"),
+          listSecretWords: document.getElementById("listSecretWords"),
+
+          categoryToggles: document.getElementById("categoryToggles"),
+
+          btnExportJsonFile: document.getElementById("btnExportJsonFile"),
+          btnCopyJson: document.getElementById("btnCopyJson"),
+          fileImportJson: document.getElementById("fileImportJson"),
+          btnResetDefaults: document.getElementById("btnResetDefaults"),
+          btnConfirmReset: document.getElementById("btnConfirmReset"),
+          btnCancelReset: document.getElementById("btnCancelReset"),
+          jsonImportArea: document.getElementById("jsonImportArea"),
+          btnApplyJsonText: document.getElementById("btnApplyJsonText"),
+          btnLoadCurrentJson: document.getElementById("btnLoadCurrentJson"),
+          settingsFeedback: document.getElementById("settingsFeedback")
+        };
+
+        function copyTextToClipboard(text, feedbackTarget, successMsg) {
+          if (!text) return;
+          function showDone() {
+            feedbackTarget.textContent = successMsg;
+            clearTimeout(feedbackTarget._timer);
+            feedbackTarget._timer = setTimeout(function () {
+              feedbackTarget.textContent = "";
+            }, 2600);
+          }
+
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            navigator.clipboard.writeText(text).then(showDone).catch(function () {
+              fallbackCopy(text, showDone);
+            });
+          } else {
+            fallbackCopy(text, showDone);
+          }
+        }
+
+        function fallbackCopy(text, onSuccess) {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand("copy");
+            onSuccess();
+          } catch (err) {
+            // No-op if blocked
+          }
+          document.body.removeChild(ta);
+        }
+
+        function switchTab(tabName) {
+          state.activeTab = tabName;
+          var isScanner = tabName === "scanner";
+          el.tabScanner.setAttribute("aria-selected", isScanner ? "true" : "false");
+          el.tabSettings.setAttribute("aria-selected", isScanner ? "false" : "true");
+          el.viewScanner.classList.toggle("hidden", !isScanner);
+          el.viewSettings.classList.toggle("hidden", isScanner);
+          if (!isScanner) {
+            renderSettings();
+          } else {
+            runLiveScan();
+          }
+        }
+
+        function renderSampleButtons() {
+          el.samplesGrid.innerHTML = "";
+          TEST_SAMPLES.forEach(function (sample, idx) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "sample-btn";
+            btn.dataset.sampleId = sample.id;
+            btn.setAttribute("aria-pressed", state.activeSampleId === sample.id ? "true" : "false");
+
+            var numSpan = document.createElement("span");
+            numSpan.className = "sample-num";
+            numSpan.textContent = (idx + 1 < 10 ? "0" : "") + (idx + 1);
+
+            var nameSpan = document.createElement("span");
+            nameSpan.className = "sample-name";
+            nameSpan.textContent = sample.shortName;
+
+            btn.appendChild(numSpan);
+            btn.appendChild(nameSpan);
+
+            btn.addEventListener("click", function () {
+              state.activeSampleId = sample.id;
+              el.sourceInput.value = sample.text;
+              resetRedactedState();
+              updateSampleButtonStates();
+              runLiveScan();
+            });
+
+            el.samplesGrid.appendChild(btn);
+          });
+        }
+
+        function updateSampleButtonStates() {
+          var buttons = el.samplesGrid.querySelectorAll(".sample-btn");
+          for (var i = 0; i < buttons.length; i++) {
+            var b = buttons[i];
+            b.setAttribute("aria-pressed", b.dataset.sampleId === state.activeSampleId ? "true" : "false");
+          }
+        }
+
+        function updateVerdictIcon(status) {
+          if (status === "safe") {
+            el.verdictIcon.innerHTML =
+              '<circle cx="12" cy="12" r="9" />' +
+              '<path d="M8.5 12.5l2.5 2.5 4.5-5" />';
+          } else if (status === "blocked") {
+            el.verdictIcon.innerHTML =
+              '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />' +
+              '<line x1="12" y1="9" x2="12" y2="13" />' +
+              '<line x1="12" y1="17" x2="12.01" y2="17" />';
+          } else {
+            el.verdictIcon.innerHTML =
+              '<circle cx="12" cy="12" r="9" />' +
+              '<path d="M12 8v4" />' +
+              '<path d="M12 16h.01" />';
+          }
+        }
+
+        function setActiveHit(index, shouldScroll) {
+          state.activeHitIndex = index;
+          var marks = el.highlightedPreview.querySelectorAll("mark.hit-mark");
+          for (var i = 0; i < marks.length; i++) {
+            var active = i === index;
+            marks[i].classList.toggle("is-active", active);
+            if (active && shouldScroll === "preview") {
+              marks[i].scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+          }
+          var rows = el.hitsList.querySelectorAll("li.hit-row");
+          for (var j = 0; j < rows.length; j++) {
+            var rowActive = j === index;
+            rows[j].classList.toggle("is-active", rowActive);
+            if (rowActive && shouldScroll === "list") {
+              rows[j].scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+          }
+        }
+
+        function runLiveScan() {
+          var text = el.sourceInput.value;
+          var lines = text ? text.split(/\r?\n/).length : 0;
+          el.inputStats.textContent = text.length + " ký tự · " + lines + " dòng";
+
+          var enabledCount = Object.keys(state.settings.enabledCategories).filter(function (k) {
+            return state.settings.enabledCategories[k];
+          }).length;
+          el.ruleSummaryMeta.textContent =
+            enabledCount + "/10 nhóm bật · " +
+            state.settings.internalDomains.length + " miền cấm · " +
+            state.settings.secretWords.length + " từ bí mật";
+
+          var result = scanText(text, state.settings);
+          state.lastScan = result;
+          state.activeHitIndex = -1;
+
+          // Update verdict banner
+          el.verdictPanel.setAttribute("data-status", result.status);
+          updateVerdictIcon(result.status);
+          el.oneLineLog.textContent = result.oneLineLog;
+
+          if (result.status === "empty") {
+            el.verdictTitle.textContent = "SẴN SÀNG QUÉT";
+            el.verdictSub.textContent =
+              "Dán nội dung sắp gửi cho ChatGPT, AI khác, khách hàng hoặc đăng công khai để kiểm tra rò rỉ tại chỗ.";
+            el.btnCreateRedacted.disabled = true;
+            el.btnCopyLog.disabled = true;
+          } else if (result.status === "safe") {
+            el.verdictTitle.textContent = "AN TOÀN ĐỂ GỬI";
+            el.verdictSub.textContent =
+              "Không phát hiện khoá bí mật, thông tin cá nhân hay liên kết nội bộ nào theo quy tắc hiện tại.";
+            el.btnCreateRedacted.disabled = false;
+            el.btnCopyLog.disabled = false;
+          } else {
+            el.verdictTitle.textContent = "KHÔNG ĐƯỢC GỬI";
+            el.verdictSub.textContent =
+              "Phát hiện " +
+              result.hits.length +
+              " mục nhạy cảm cần lược bỏ trước khi gửi ra ngoài.";
+            el.btnCreateRedacted.disabled = false;
+            el.btnCopyLog.disabled = false;
+          }
+
+          // Render highlighted text preview
+          el.hitCountMeta.textContent = result.hits.length + " mục bị chặn";
+          if (result.status === "empty") {
+            el.highlightedPreview.innerHTML =
+              '<span class="preview-empty">Các đoạn nghi rò rỉ sẽ được tô đỏ ngay tại đây kèm số thứ tự và lý do bên dưới.</span>';
+          } else {
+            var htmlParts = [];
+            var cursor = 0;
+            result.hits.forEach(function (hit, idx) {
+              htmlParts.push(escapeHtml(text.slice(cursor, hit.start)));
+              htmlParts.push(
+                '<mark class="hit-mark" data-hit-index="' +
+                  idx +
+                  '" title="' +
+                  escapeHtml((idx + 1) + ". " + hit.reason + " -> " + hit.placeholder) +
+                  '">' +
+                  escapeHtml(hit.text) +
+                  '<sup class="hit-index-sup">' +
+                  (idx + 1) +
+                  "</sup></mark>"
+              );
+              cursor = hit.end;
+            });
+            htmlParts.push(escapeHtml(text.slice(cursor)));
+            el.highlightedPreview.innerHTML = htmlParts.join("");
+          }
+
+          // Allowed URLs quiet note
+          if (result.allowedUrls.length > 0) {
+            var allowedNames = result.allowedUrls.map(function (u) { return u.text; }).join(", ");
+            el.allowedUrlsNote.textContent =
+              "Đã giữ nguyên " + result.allowedUrls.length + " đường dẫn công khai được phép: " + allowedNames;
+            el.allowedUrlsNote.classList.remove("hidden");
+          } else {
+            el.allowedUrlsNote.textContent = "";
+            el.allowedUrlsNote.classList.add("hidden");
+          }
+
+          // Render hits list
+          el.hitsList.innerHTML = "";
+          if (result.hits.length === 0) {
+            el.emptyHitsMsg.textContent =
+              result.status === "safe"
+                ? "Không có mục nào bị chặn. Văn bản sạch theo bộ quy tắc đang bật."
+                : "Chưa phát hiện mục nào cần chặn.";
+            el.emptyHitsMsg.classList.remove("hidden");
+            el.hitsList.classList.add("hidden");
+            el.hitsHint.classList.add("hidden");
+          } else {
+            el.emptyHitsMsg.classList.add("hidden");
+            el.hitsList.classList.remove("hidden");
+            el.hitsHint.classList.remove("hidden");
+
+            result.hits.forEach(function (hit, idx) {
+              var li = document.createElement("li");
+              li.className = "hit-row";
+              li.dataset.hitIndex = String(idx);
+
+              var numBtn = document.createElement("button");
+              numBtn.type = "button";
+              numBtn.className = "hit-row-btn";
+              numBtn.setAttribute(
+                "aria-label",
+                "Định vị mục " + (idx + 1) + ": " + hit.reason
+              );
+
+              var numEl = document.createElement("span");
+              numEl.className = "hit-num";
+              numEl.textContent = "#" + (idx + 1);
+
+              var detailEl = document.createElement("span");
+              detailEl.className = "hit-detail";
+
+              var snippetEl = document.createElement("div");
+              snippetEl.className = "hit-snippet";
+              snippetEl.textContent = hit.text;
+
+              var reasonEl = document.createElement("div");
+              reasonEl.className = "hit-reason";
+              var catLabel = CATEGORY_META[hit.category] ? CATEGORY_META[hit.category].label : hit.category;
+              reasonEl.textContent = catLabel + " · " + hit.reason;
+
+              detailEl.appendChild(snippetEl);
+              detailEl.appendChild(reasonEl);
+
+              var phEl = document.createElement("span");
+              phEl.className = "hit-placeholder";
+              phEl.textContent = "-> " + hit.placeholder;
+
+              numBtn.appendChild(numEl);
+              numBtn.appendChild(detailEl);
+              numBtn.appendChild(phEl);
+              numBtn.addEventListener("click", function () {
+                setActiveHit(idx, "preview");
+              });
+
+              li.appendChild(numBtn);
+              el.hitsList.appendChild(li);
+            });
+          }
+
+          // Update redacted area freshness
+          var hasGenerated = state.redactedSourceText !== null;
+          var isStale = hasGenerated && state.redactedSourceText !== text;
+          el.redactedStaleNotice.classList.toggle("hidden", !isStale);
+          if (!text.trim()) {
+            state.generatedRedacted = "";
+            state.redactedSourceText = null;
+            el.redactedOutput.value = "";
+            el.redactedStaleNotice.classList.add("hidden");
+            el.redactedMeta.textContent = 'Bấm "Tạo bản đã lược" để thay thế toàn bộ mục bị chặn';
+          }
+          var canCopyRedacted = Boolean(el.redactedOutput.value.trim());
+          el.btnCopyRedacted.disabled = !canCopyRedacted;
+          el.btnCopyRedactedTop.disabled = !canCopyRedacted;
+          el.btnRescanRedacted.disabled = !canCopyRedacted;
+        }
+
+        function createRedactedVersion() {
+          if (!state.lastScan || state.lastScan.status === "empty") return;
+          state.generatedRedacted = state.lastScan.redactedText;
+          state.redactedSourceText = el.sourceInput.value;
+          el.redactedOutput.value = state.generatedRedacted;
+          el.redactedStaleNotice.classList.add("hidden");
+
+          var replacedCount = state.lastScan.hits.length;
+          el.redactedMeta.textContent =
+            replacedCount > 0
+              ? "Đã thay thế " + replacedCount + " mục nhạy cảm bằng nhãn trung tính"
+              : "Văn bản không có mục nào cần thay thế";
+
+          el.btnCopyRedacted.disabled = false;
+          el.btnCopyRedactedTop.disabled = false;
+          el.btnRescanRedacted.disabled = false;
+
+          el.redactedFeedback.textContent = "Đã tạo bản đã lược";
+          clearTimeout(el.redactedFeedback._timer);
+          el.redactedFeedback._timer = setTimeout(function () {
+            el.redactedFeedback.textContent = "";
+          }, 2400);
+        }
+
+        // ------------------------------------------------------------
+        // Settings Rendering & Handlers
+        // ------------------------------------------------------------
+
+        function showSettingsFeedback(msg, isError) {
+          el.settingsFeedback.textContent = msg;
+          el.settingsFeedback.classList.remove("hidden", "ok", "err");
+          el.settingsFeedback.classList.add(isError ? "err" : "ok");
+        }
+
+        function renderRuleList(ulEl, items, countEl, unitLabel, onRemove) {
+          countEl.textContent = items.length + " " + unitLabel;
+          ulEl.innerHTML = "";
+          if (items.length === 0) {
+            var emptyLi = document.createElement("li");
+            emptyLi.className = "rule-item";
+            emptyLi.innerHTML = '<span class="panel-meta">Chưa có mục nào.</span>';
+            ulEl.appendChild(emptyLi);
+            return;
+          }
+          items.forEach(function (item, index) {
+            var li = document.createElement("li");
+            li.className = "rule-item";
+
+            var valSpan = document.createElement("span");
+            valSpan.className = "rule-value";
+            valSpan.textContent = item;
+
+            var rmBtn = document.createElement("button");
+            rmBtn.type = "button";
+            rmBtn.className = "btn btn-sm btn-ghost";
+            rmBtn.textContent = "Xoá";
+            rmBtn.setAttribute("aria-label", 'Xoá "' + item + '"');
+            rmBtn.addEventListener("click", function () {
+              onRemove(index);
+            });
+
+            li.appendChild(valSpan);
+            li.appendChild(rmBtn);
+            ulEl.appendChild(li);
+          });
+        }
+
+        function renderSettings() {
+          renderRuleList(
+            el.listInternalDomains,
+            state.settings.internalDomains,
+            el.internalCountMeta,
+            "quy tắc",
+            function (idx) {
+              var next = JSON.parse(JSON.stringify(state.settings));
+              next.internalDomains.splice(idx, 1);
+              saveSettings(next);
+              renderSettings();
+              runLiveScan();
+            }
+          );
+
+          renderRuleList(
+            el.listAllowedDomains,
+            state.settings.allowedDomains,
+            el.allowedCountMeta,
+            "quy tắc",
+            function (idx) {
+              var next = JSON.parse(JSON.stringify(state.settings));
+              next.allowedDomains.splice(idx, 1);
+              saveSettings(next);
+              renderSettings();
+              runLiveScan();
+            }
+          );
+
+          renderRuleList(
+            el.listSecretWords,
+            state.settings.secretWords,
+            el.secretWordsCountMeta,
+            "từ/cụm từ",
+            function (idx) {
+              var next = JSON.parse(JSON.stringify(state.settings));
+              next.secretWords.splice(idx, 1);
+              saveSettings(next);
+              renderSettings();
+              runLiveScan();
+            }
+          );
+
+          el.optSecretAccentInsensitive.checked = Boolean(state.settings.secretAccentInsensitive);
+
+          el.categoryToggles.innerHTML = "";
+          CATEGORY_TOGGLE_DEFS.forEach(function (def) {
+            var label = document.createElement("label");
+            label.className = "checkbox-row";
+
+            var cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.checked = Boolean(state.settings.enabledCategories[def.key]);
+            cb.addEventListener("change", function () {
+              var next = JSON.parse(JSON.stringify(state.settings));
+              next.enabledCategories[def.key] = cb.checked;
+              saveSettings(next);
+              runLiveScan();
+            });
+
+            var textWrap = document.createElement("span");
+            textWrap.textContent = def.label;
+            var desc = document.createElement("span");
+            desc.className = "checkbox-desc";
+            desc.textContent = def.desc;
+            textWrap.appendChild(desc);
+
+            label.appendChild(cb);
+            label.appendChild(textWrap);
+            el.categoryToggles.appendChild(label);
+          });
+
+          // Extra URL strictness option
+          var strictLabel = document.createElement("label");
+          strictLabel.className = "checkbox-row";
+          var strictCb = document.createElement("input");
+          strictCb.type = "checkbox";
+          strictCb.checked = Boolean(state.settings.blockUnknownUrls);
+          strictCb.addEventListener("change", function () {
+            var next = JSON.parse(JSON.stringify(state.settings));
+            next.blockUnknownUrls = strictCb.checked;
+            saveSettings(next);
+            runLiveScan();
+          });
+          var strictWrap = document.createElement("span");
+          strictWrap.textContent = "Chặn mọi đường dẫn ngoài danh sách cho phép";
+          var strictDesc = document.createElement("span");
+          strictDesc.className = "checkbox-desc";
+          strictDesc.textContent = "Nếu tắt, chỉ chặn các tên miền nằm trong danh sách nội bộ bị cấm.";
+          strictWrap.appendChild(strictDesc);
+          strictLabel.appendChild(strictCb);
+          strictLabel.appendChild(strictWrap);
+          el.categoryToggles.appendChild(strictLabel);
+        }
+
+        function addListValue(listKey, inputEl) {
+          var val = inputEl.value.trim();
+          if (!val) return;
+          var next = JSON.parse(JSON.stringify(state.settings));
+          var exists = next[listKey].some(function (x) {
+            return x.toLowerCase() === val.toLowerCase();
+          });
+          if (!exists) {
+            next[listKey].push(val);
+            saveSettings(next);
+            renderSettings();
+            runLiveScan();
+          }
+          inputEl.value = "";
+          inputEl.focus();
+        }
+
+        function importSettingsFromJsonString(jsonStr) {
+          try {
+            var parsed = JSON.parse(jsonStr);
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+              showSettingsFeedback("Tệp JSON không hợp lệ: cần một đối tượng cấu hình.", true);
+              return;
+            }
+            var hasKnownField =
+              Array.isArray(parsed.internalDomains) ||
+              Array.isArray(parsed.allowedDomains) ||
+              Array.isArray(parsed.secretWords) ||
+              (parsed.enabledCategories && typeof parsed.enabledCategories === "object");
+            if (!hasKnownField) {
+              showSettingsFeedback(
+                "JSON thiếu trường cài đặt hợp lệ (internalDomains, allowedDomains, secretWords hoặc enabledCategories).",
+                true
+              );
+              return;
+            }
+            saveSettings(parsed);
+            renderSettings();
+            runLiveScan();
+            showSettingsFeedback("Đã nhập và áp dụng cài đặt JSON thành công.", false);
+          } catch (err) {
+            showSettingsFeedback("Không đọc được JSON: vui lòng kiểm tra lại cú pháp dấu ngoặc và dấu phẩy.", true);
+          }
+        }
+
+        // ------------------------------------------------------------
+        // Event Bindings
+        // ------------------------------------------------------------
+
+        el.tabScanner.addEventListener("click", function () { switchTab("scanner"); });
+        el.tabSettings.addEventListener("click", function () { switchTab("settings"); });
+
+        el.sourceInput.addEventListener("input", function () {
+          state.activeSampleId = null;
+          updateSampleButtonStates();
+          runLiveScan();
+        });
+
+        function resetRedactedState() {
+          state.generatedRedacted = "";
+          state.redactedSourceText = null;
+          el.redactedOutput.value = "";
+          el.redactedStaleNotice.classList.add("hidden");
+          el.redactedFeedback.textContent = "";
+          el.redactedMeta.textContent = 'Bấm "Tạo bản đã lược" để thay thế toàn bộ mục bị chặn';
+        }
+
+        function clearAllInput() {
+          el.sourceInput.value = "";
+          state.activeSampleId = null;
+          resetRedactedState();
+          el.copyFeedback.textContent = "";
+          updateSampleButtonStates();
+          runLiveScan();
+          el.sourceInput.focus();
+        }
+
+        el.btnClearInput.addEventListener("click", clearAllInput);
+        el.btnTopClear.addEventListener("click", function () {
+          switchTab("scanner");
+          clearAllInput();
+        });
+
+        el.btnSafeSample.addEventListener("click", function () {
+          state.activeSampleId = null;
+          el.sourceInput.value = SAFE_SAMPLE_TEXT;
+          resetRedactedState();
+          updateSampleButtonStates();
+          runLiveScan();
+        });
+
+        el.btnCreateRedacted.addEventListener("click", createRedactedVersion);
+
+        el.btnCopyRedacted.addEventListener("click", function () {
+          copyTextToClipboard(el.redactedOutput.value, el.redactedFeedback, "Đã chép bản đã lược");
+        });
+
+        el.btnCopyRedactedTop.addEventListener("click", function () {
+          copyTextToClipboard(el.redactedOutput.value, el.copyFeedback, "Đã chép bản đã lược");
+        });
+
+        el.btnCopyLog.addEventListener("click", function () {
+          copyTextToClipboard(el.oneLineLog.textContent, el.copyFeedback, "Đã chép dòng nhật ký");
+        });
+
+        el.btnRescanRedacted.addEventListener("click", function () {
+          if (!el.redactedOutput.value.trim()) return;
+          el.sourceInput.value = el.redactedOutput.value;
+          state.activeSampleId = null;
+          state.redactedSourceText = el.sourceInput.value;
+          updateSampleButtonStates();
+          runLiveScan();
+        });
+
+        el.highlightedPreview.addEventListener("click", function (ev) {
+          var mark = ev.target.closest("mark.hit-mark");
+          if (!mark) return;
+          var idx = parseInt(mark.dataset.hitIndex, 10);
+          if (!isNaN(idx)) {
+            setActiveHit(idx, "list");
+          }
+        });
+
+        el.formAddInternal.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          addListValue("internalDomains", el.inputInternalDomain);
+        });
+
+        el.formAddAllowed.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          addListValue("allowedDomains", el.inputAllowedDomain);
+        });
+
+        el.formAddSecretWord.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          addListValue("secretWords", el.inputSecretWord);
+        });
+
+        el.optSecretAccentInsensitive.addEventListener("change", function () {
+          var next = JSON.parse(JSON.stringify(state.settings));
+          next.secretAccentInsensitive = el.optSecretAccentInsensitive.checked;
+          saveSettings(next);
+          runLiveScan();
+        });
+
+        el.btnExportJsonFile.addEventListener("click", function () {
+          var payload = JSON.stringify(state.settings, null, 2);
+          var blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "ban-loc-cai-dat.json";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showSettingsFeedback("Đã tải xuống tệp ban-loc-cai-dat.json.", false);
+        });
+
+        el.btnCopyJson.addEventListener("click", function () {
+          var payload = JSON.stringify(state.settings, null, 2);
+          el.jsonImportArea.value = payload;
+          copyTextToClipboard(payload, el.settingsFeedback, "Đã chép JSON cài đặt vào bộ nhớ tạm.");
+          el.settingsFeedback.classList.remove("hidden", "err");
+          el.settingsFeedback.classList.add("ok");
+        });
+
+        el.btnLoadCurrentJson.addEventListener("click", function () {
+          el.jsonImportArea.value = JSON.stringify(state.settings, null, 2);
+          showSettingsFeedback("Đã hiển thị cấu hình JSON hiện tại ở ô bên trên.", false);
+        });
+
+        el.btnApplyJsonText.addEventListener("click", function () {
+          var raw = el.jsonImportArea.value.trim();
+          if (!raw) {
+            showSettingsFeedback("Vui lòng dán nội dung JSON vào ô trước khi áp dụng.", true);
+            return;
+          }
+          importSettingsFromJsonString(raw);
+        });
+
+        el.fileImportJson.addEventListener("change", function () {
+          var file = el.fileImportJson.files && el.fileImportJson.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            var content = String(reader.result || "");
+            el.jsonImportArea.value = content;
+            importSettingsFromJsonString(content);
+            el.fileImportJson.value = "";
+          };
+          reader.onerror = function () {
+            showSettingsFeedback("Không thể đọc tệp JSON đã chọn.", true);
+            el.fileImportJson.value = "";
+          };
+          reader.readAsText(file, "utf-8");
+        });
+
+        el.btnResetDefaults.addEventListener("click", function () {
+          el.btnResetDefaults.classList.add("hidden");
+          el.btnConfirmReset.classList.remove("hidden");
+          el.btnCancelReset.classList.remove("hidden");
+        });
+
+        el.btnCancelReset.addEventListener("click", function () {
+          el.btnConfirmReset.classList.add("hidden");
+          el.btnCancelReset.classList.add("hidden");
+          el.btnResetDefaults.classList.remove("hidden");
+        });
+
+        el.btnConfirmReset.addEventListener("click", function () {
+          saveSettings(cloneDefaults());
+          el.btnConfirmReset.classList.add("hidden");
+          el.btnCancelReset.classList.add("hidden");
+          el.btnResetDefaults.classList.remove("hidden");
+          renderSettings();
+          runLiveScan();
+          showSettingsFeedback("Đã khôi phục toàn bộ cài đặt về mặc định.", false);
+        });
+
+        // Initial render
+        renderSampleButtons();
+        renderSettings();
+        runLiveScan();
+      })();
+    </script>
+  </body>
+</html>

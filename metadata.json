@@ -1,0 +1,6 @@
+{
+  "name": "Bàn lọc trước khi gửi ra ngoài",
+  "description": "Công cụ ngoại tuyến giúp trợ lý cửa hàng gia đình kiểm tra, phát hiện và lược bỏ thông tin nội bộ trước khi gửi văn bản ra ngoài.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
